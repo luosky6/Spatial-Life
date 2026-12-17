@@ -11,3 +11,4 @@
 | 2026-12-17 | PLT | 跨 harness 协作：md 协调通道 `coord.py`、留档拦截 `check_records.py`、角色与流程迁到 `docs/agents/`、模型能力分档 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户决定：跨 harness 用 md 通信、记录 harness 与模型、拦截 |
 | 2026-12-17 | DOC | M1 切片路线草稿 S01～S13、M2～M4 粗拆；SP10 的核心库工作并入 S01 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户同意写入文档 |
 | 2026-12-17 | DOC | 补充路线：S14 分层记忆（M1）、空间 MCP Server 与 Skill、手-物交互（M2）、局部几何重建（M3）；规格新增 FR-16、FR-17、§7.4，§19 第 21 条 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户同意按建议补进路线 |
+| 2026-12-17 | DOC | 规格新增 §20.2 V2 候选方向：主线“长期第一人称空间记忆”，V2-01～V2-07；§19 第 22 条；明确不做仿真机器人 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户同意写入规格 |
