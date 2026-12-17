@@ -20,6 +20,9 @@
 | 状态域 | `StateDomain` | 决定写入权的数据分区（SPEC §11.1） |
 | 租约 | `Lease` | 生命状态的单主写入权，带代次（epoch） |
 | 分支 | `Branch` | 网络分区期间某个节点单独推进的生命状态 |
+| 工作记忆 / 情景记忆 / 语义记忆 / 空间记忆 | `WorkingMemory` / `EpisodicMemory` / `SemanticMemory` / `SpatialMemory` | 四层记忆（规格 §7.4） |
+| MCP Server | `McpServer` | 以 MCP 协议对外提供空间工具（FR-16） |
+| 手-物交互事件 | `HandObjectEvent` | 由手部轨迹与物体状态变化推断的拿起、放下、移动事件 |
 | 离线补偿 | `OfflineCompensation` | 恢复运行时，用离散事件补算离线期间的生活 |
 | 语义动作 | `SemanticAction` | 认知层下发给角色执行层的动作，如 `move_to`、`look_at` |
 | Provider | `Provider` | 外部能力的可替换实现：模型、ASR、TTS、视觉等 |
