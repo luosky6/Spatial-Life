@@ -1,0 +1,10 @@
+# Character pack = model + persona + voice (spec §8.1). Schema: schema/content/pack.schema.json
+pack:
+  id: default
+  name: 默认角色
+  version: 0.0.1
+  licence: CC-BY-4.0
+  model: model.vrm             # Added before v0.1; packs from users live outside the repo
+  persona: persona.yaml
+  voice:
+    tts_voice: default

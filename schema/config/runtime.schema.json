@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/runtime.schema.json",
+  "title": "runtime config section",
+  "description": "Validates the merged 'runtime' section (defaults + profile + local). Source: config/defaults/runtime.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "agent_id",
+    "locale",
+    "modules",
+    "node_role",
+    "observability",
+    "pack",
+    "scheduler",
+    "storage"
+  ],
+  "properties": {
+    "agent_id": {
+      "type": "string"
+    },
+    "pack": {
+      "type": "string"
+    },
+    "locale": {
+      "type": "string"
+    },
+    "node_role": {
+      "enum": [
+        "auto",
+        "quest",
+        "pc"
+      ]
+    },
+    "modules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "avatar",
+        "cognition",
+        "life",
+        "spatial",
+        "voice",
+        "world"
+      ],
+      "properties": {
+        "spatial": {
+          "type": "boolean"
+        },
+        "world": {
+          "type": "boolean"
+        },
+        "life": {
+          "type": "boolean"
+        },
+        "cognition": {
+          "type": "boolean"
+        },
+        "avatar": {
+          "type": "boolean"
+        },
+        "voice": {
+          "type": "boolean"
+        }
+      }
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backups_kept",
+        "database_file",
+        "snapshot_interval_s"
+      ],
+      "properties": {
+        "database_file": {
+          "type": "string"
+        },
+        "snapshot_interval_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "backups_kept": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "scheduler": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "background_task_timeout_s",
+        "max_concurrent_background"
+      ],
+      "properties": {
+        "background_task_timeout_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_concurrent_background": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "log_level",
+        "record_latency",
+        "record_token_usage"
+      ],
+      "properties": {
+        "log_level": {
+          "enum": [
+            "trace",
+            "debug",
+            "info",
+            "warn",
+            "error"
+          ]
+        },
+        "record_token_usage": {
+          "type": "boolean"
+        },
+        "record_latency": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

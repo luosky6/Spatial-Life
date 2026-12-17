@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+    <Project Path="src/SpatialLife.Infrastructure/SpatialLife.Infrastructure.csproj" />
+    <Project Path="src/SpatialLife.Spatial/SpatialLife.Spatial.csproj" />
+    <Project Path="src/SpatialLife.World/SpatialLife.World.csproj" />
+    <Project Path="src/SpatialLife.Life/SpatialLife.Life.csproj" />
+    <Project Path="src/SpatialLife.Cognition/SpatialLife.Cognition.csproj" />
+    <Project Path="src/SpatialLife.Avatar/SpatialLife.Avatar.csproj" />
+    <Project Path="src/SpatialLife.Providers.DeepSeek/SpatialLife.Providers.DeepSeek.csproj" />
+    <Project Path="src/SpatialLife.Providers.Mock/SpatialLife.Providers.Mock.csproj" />
+    <Project Path="src/SpatialLife.Runtime/SpatialLife.Runtime.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SpatialLife.ArchitectureTests/SpatialLife.ArchitectureTests.csproj" />
+  </Folder>
+</Solution>

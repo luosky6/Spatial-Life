@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Contracts shared by every module: IDs, clock/HLC, event envelope, source kinds, state domains, provider and device interfaces, config and secret access. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Abstractions</RootNamespace>
+  </PropertyGroup>
+</Project>

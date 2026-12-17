@@ -1,0 +1,104 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/permissions.schema.json",
+  "title": "permissions config section",
+  "description": "Validates the merged 'permissions' section (defaults + profile + local). Source: config/defaults/permissions.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "tools",
+    "uploads",
+    "virtual_assets"
+  ],
+  "properties": {
+    "virtual_assets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "create",
+        "delete",
+        "max_assets_per_room",
+        "modify",
+        "respect_user_locks"
+      ],
+      "properties": {
+        "create": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "modify": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "delete": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "max_assets_per_room": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "respect_user_locks": {
+          "const": true
+        }
+      }
+    },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "network",
+        "read_only",
+        "side_effects"
+      ],
+      "properties": {
+        "read_only": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "side_effects": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        },
+        "network": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        }
+      }
+    },
+    "uploads": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "images_to_model"
+      ],
+      "properties": {
+        "images_to_model": {
+          "enum": [
+            "allow",
+            "ask",
+            "deny"
+          ]
+        }
+      }
+    }
+  }
+}

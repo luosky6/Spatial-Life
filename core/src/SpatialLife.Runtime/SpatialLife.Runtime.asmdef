@@ -1,0 +1,24 @@
+{
+    "name": "SpatialLife.Runtime",
+    "rootNamespace": "SpatialLife.Runtime",
+    "references": [
+        "SpatialLife.Abstractions",
+        "SpatialLife.Infrastructure",
+        "SpatialLife.Spatial",
+        "SpatialLife.World",
+        "SpatialLife.Life",
+        "SpatialLife.Cognition",
+        "SpatialLife.Avatar",
+        "SpatialLife.Providers.DeepSeek",
+        "SpatialLife.Providers.Mock"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

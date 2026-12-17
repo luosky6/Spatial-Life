@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Event bus, scheduler, SQLite state store and event log, config loading, observability. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Infrastructure</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

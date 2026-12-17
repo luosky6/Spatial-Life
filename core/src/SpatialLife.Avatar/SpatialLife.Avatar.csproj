@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Semantic action contracts and execution state (complete/fail/cancel/timeout). Rendering lives in unity/. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Avatar</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

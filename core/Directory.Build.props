@@ -1,0 +1,17 @@
+<Project>
+  <!-- Shared build settings for all core projects. See docs/architecture/adr/0001-core-dual-build.md -->
+  <PropertyGroup>
+    <!-- C# 9 is the highest version Unity 6 compiles; do not raise it. -->
+    <LangVersion>9.0</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- Keep bin/obj out of core/src so Unity never imports build outputs. -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(IsTestProject)' != 'true'">
+    <TargetFramework>netstandard2.1</TargetFramework>
+  </PropertyGroup>
+</Project>

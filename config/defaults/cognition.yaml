@@ -1,0 +1,17 @@
+# Cognitive Engine: when to wake the model and how much it may spend (spec §7.2, §14.3).
+cognition:
+  wake_policy:
+    proactive_enabled: true
+    proactive_cooldown_s: 600
+    min_event_importance: 0.6
+  context:
+    max_memory_items: 12
+    max_recent_events: 20
+    max_output_tokens: 300
+  vision:
+    default_level: text        # text | crop | keyframes (spec §7.2 levels 1-3)
+    max_images_per_call: 3
+  budget:
+    daily_token_limit: 2000000
+    daily_cost_limit_cny: 5.0
+    on_exceeded: text_only     # text_only | pause_proactive | stop

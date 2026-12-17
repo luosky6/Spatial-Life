@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Cognitive Engine: wake policy, context building, memory retrieval, tool registry, agent loop. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Cognition</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

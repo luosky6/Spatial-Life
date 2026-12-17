@@ -1,0 +1,6 @@
+# Quest standalone (spec §2.4). Only keys that differ from config/defaults/.
+runtime:
+  node_role: quest
+spatial:
+  detection:
+    backend: local

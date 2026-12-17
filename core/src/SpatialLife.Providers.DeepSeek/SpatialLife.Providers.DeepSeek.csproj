@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IAgentProvider (text + vision) implementation for the DeepSeek API. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Providers.DeepSeek</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,24 @@
+# Runtime-wide settings. Merge order and rules: docs/architecture/configuration.md
+runtime:
+  agent_id: default            # One Agent ID across all nodes (spec §11)
+  pack: default                # Active character pack under content/packs/ or the user pack dir
+  locale: zh-CN
+  node_role: auto              # auto | quest | pc
+  modules:                     # Module switches; a disabled module is not constructed at all
+    spatial: true
+    world: true
+    life: true
+    cognition: true
+    avatar: true
+    voice: true
+  storage:
+    database_file: spatiallife.db
+    snapshot_interval_s: 300
+    backups_kept: 5
+  scheduler:
+    background_task_timeout_s: 30
+    max_concurrent_background: 2
+  observability:
+    log_level: info            # trace | debug | info | warn | error
+    record_token_usage: true
+    record_latency: true

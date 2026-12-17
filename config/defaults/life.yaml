@@ -1,0 +1,8 @@
+# Life Engine (spec §6).
+life:
+  tick_interval_s: 10
+  offline_compensation:
+    enabled: true
+    max_simulated_hours: 72     # Longer gaps are summarised, not simulated step by step
+    summarise_with_model: false
+  activities_file: activities.yaml   # Resolved inside the active pack

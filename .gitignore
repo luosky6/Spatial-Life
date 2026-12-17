@@ -1,0 +1,38 @@
+# Never committed (AGENTS.md §1.3)
+assets-local/
+config/local/*
+!config/local/local.example.yaml
+recordings/
+.env
+.env.*
+
+# core build output
+core/artifacts/
+bin/
+obj/
+*.user
+.vs/
+.idea/
+
+# Unity
+unity/[Ll]ibrary/
+unity/[Tt]emp/
+unity/[Oo]bj/
+unity/[Bb]uild/
+unity/[Bb]uilds/
+unity/[Ll]ogs/
+unity/[Uu]ser[Ss]ettings/
+unity/[Mm]emoryCaptures/
+*.apk
+*.aab
+
+# Node / Python
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+.ruff_cache/
+
+# OS
+.DS_Store
+Thumbs.db

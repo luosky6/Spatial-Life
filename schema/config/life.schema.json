@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/life.schema.json",
+  "title": "life config section",
+  "description": "Validates the merged 'life' section (defaults + profile + local). Source: config/defaults/life.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "activities_file",
+    "offline_compensation",
+    "tick_interval_s"
+  ],
+  "properties": {
+    "tick_interval_s": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "offline_compensation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "max_simulated_hours",
+        "summarise_with_model"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_simulated_hours": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "summarise_with_model": {
+          "type": "boolean"
+        }
+      }
+    },
+    "activities_file": {
+      "type": "string"
+    }
+  }
+}

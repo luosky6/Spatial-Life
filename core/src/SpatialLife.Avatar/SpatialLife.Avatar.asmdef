@@ -1,0 +1,16 @@
+{
+    "name": "SpatialLife.Avatar",
+    "rootNamespace": "SpatialLife.Avatar",
+    "references": [
+        "SpatialLife.Abstractions"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

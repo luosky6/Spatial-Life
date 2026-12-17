@@ -1,0 +1,14 @@
+# Development without devices or API keys: every provider is mocked.
+runtime:
+  observability:
+    log_level: debug
+providers:
+  llm:
+    default: mock
+  asr:
+    default: mock
+  tts:
+    default: mock
+spatial:
+  detection:
+    backend: disabled

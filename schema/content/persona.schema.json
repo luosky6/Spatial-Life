@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/content/persona.schema.json",
+  "title": "Persona",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["persona"],
+  "properties": {
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["display_name", "language", "stable_prefix", "speaking_style"],
+      "properties": {
+        "display_name": { "type": "string" },
+        "language": { "type": "string" },
+        "stable_prefix": { "type": "string", "minLength": 1 },
+        "speaking_style": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "max_sentences": { "type": "integer", "minimum": 1 } }
+        }
+      }
+    }
+  }
+}

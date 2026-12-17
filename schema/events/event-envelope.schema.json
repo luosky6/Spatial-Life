@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/events/event-envelope.schema.json",
+  "title": "Event envelope",
+  "description": "Every event and persisted record carries this envelope (spec §11, §13). Payload schemas live next to this file as <type>.schema.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "type", "schema_version", "hlc", "node", "source", "domain", "payload"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$", "description": "UUIDv7" },
+    "type": { "type": "string", "pattern": "^[a-z]+(\\.[a-z_]+)+$", "description": "Dotted name, e.g. spatial.object_moved" },
+    "schema_version": { "type": "integer", "minimum": 1 },
+    "hlc": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["wall_ms", "counter"],
+      "properties": {
+        "wall_ms": { "type": "integer", "minimum": 0 },
+        "counter": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "node": { "type": "string", "description": "Device that produced the event" },
+    "source": { "enum": ["observed", "realtime", "simulated", "inferred", "user"] },
+    "domain": { "enum": ["real_world", "memory", "virtual_assets", "life", "tasks", "system"] },
+    "lease_epoch": { "type": "integer", "minimum": 0, "description": "Required for domain=life" },
+    "branch_id": { "type": "string", "description": "Set when produced on a forked branch (spec §11.2)" },
+    "correlation_id": { "type": "string" },
+    "payload": { "type": "object" }
+  },
+  "if": { "properties": { "domain": { "const": "life" } } },
+  "then": { "required": ["lease_epoch"] }
+}

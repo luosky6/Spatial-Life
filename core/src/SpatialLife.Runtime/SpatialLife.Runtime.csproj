@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Composition root: loads config and profile, wires enabled modules and providers, owns the lease. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Runtime</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+    <ProjectReference Include="../SpatialLife.Infrastructure/SpatialLife.Infrastructure.csproj" />
+    <ProjectReference Include="../SpatialLife.Spatial/SpatialLife.Spatial.csproj" />
+    <ProjectReference Include="../SpatialLife.World/SpatialLife.World.csproj" />
+    <ProjectReference Include="../SpatialLife.Life/SpatialLife.Life.csproj" />
+    <ProjectReference Include="../SpatialLife.Cognition/SpatialLife.Cognition.csproj" />
+    <ProjectReference Include="../SpatialLife.Avatar/SpatialLife.Avatar.csproj" />
+    <ProjectReference Include="../SpatialLife.Providers.DeepSeek/SpatialLife.Providers.DeepSeek.csproj" />
+    <ProjectReference Include="../SpatialLife.Providers.Mock/SpatialLife.Providers.Mock.csproj" />
+  </ItemGroup>
+</Project>

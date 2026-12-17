@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Deterministic mock implementations of every provider/device interface, for tests and offline dev. -->
+  <PropertyGroup>
+    <RootNamespace>SpatialLife.Providers.Mock</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+  </ItemGroup>
+</Project>

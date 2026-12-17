@@ -1,0 +1,16 @@
+{
+    "name": "SpatialLife.World",
+    "rootNamespace": "SpatialLife.World",
+    "references": [
+        "SpatialLife.Abstractions"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

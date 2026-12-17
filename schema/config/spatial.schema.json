@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/spatial.schema.json",
+  "title": "spatial config section",
+  "description": "Validates the merged 'spatial' section (defaults + profile + local). Source: config/defaults/spatial.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "association",
+    "capture",
+    "detection",
+    "localisation",
+    "observation_gate"
+  ],
+  "properties": {
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_fps",
+        "resolution"
+      ],
+      "properties": {
+        "resolution": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "max_fps": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "observation_gate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_angular_speed_deg_s",
+        "max_linear_speed_m_s"
+      ],
+      "properties": {
+        "max_angular_speed_deg_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_linear_speed_m_s": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "detection": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "backend",
+        "max_fps",
+        "min_confidence",
+        "min_fps",
+        "model"
+      ],
+      "properties": {
+        "backend": {
+          "enum": [
+            "local",
+            "pc",
+            "disabled"
+          ]
+        },
+        "model": {
+          "type": "string"
+        },
+        "min_fps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_fps": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_confidence": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "localisation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fallback",
+        "method"
+      ],
+      "properties": {
+        "method": {
+          "enum": [
+            "environment_raycast",
+            "scene_geometry"
+          ]
+        },
+        "fallback": {
+          "enum": [
+            "environment_raycast",
+            "scene_geometry",
+            "none"
+          ]
+        }
+      }
+    },
+    "association": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "confirm_after_observations",
+        "remove_after_missed_visible_observations",
+        "same_object_radius_m"
+      ],
+      "properties": {
+        "same_object_radius_m": {
+          "type": "number",
+          "minimum": 0
+        },
+        "confirm_after_observations": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "remove_after_missed_visible_observations": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/cognition.schema.json",
+  "title": "cognition config section",
+  "description": "Validates the merged 'cognition' section (defaults + profile + local). Source: config/defaults/cognition.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "budget",
+    "context",
+    "vision",
+    "wake_policy"
+  ],
+  "properties": {
+    "wake_policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "min_event_importance",
+        "proactive_cooldown_s",
+        "proactive_enabled"
+      ],
+      "properties": {
+        "proactive_enabled": {
+          "type": "boolean"
+        },
+        "proactive_cooldown_s": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "min_event_importance": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_memory_items",
+        "max_output_tokens",
+        "max_recent_events"
+      ],
+      "properties": {
+        "max_memory_items": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_recent_events": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_output_tokens": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "vision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default_level",
+        "max_images_per_call"
+      ],
+      "properties": {
+        "default_level": {
+          "enum": [
+            "text",
+            "crop",
+            "keyframes"
+          ]
+        },
+        "max_images_per_call": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "daily_cost_limit_cny",
+        "daily_token_limit",
+        "on_exceeded"
+      ],
+      "properties": {
+        "daily_token_limit": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "daily_cost_limit_cny": {
+          "type": "number",
+          "minimum": 0
+        },
+        "on_exceeded": {
+          "enum": [
+            "text_only",
+            "pause_proactive",
+            "stop"
+          ]
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/content/pack.schema.json",
+  "title": "Character pack manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["pack"],
+  "properties": {
+    "pack": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "version", "licence", "model", "persona", "voice"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9-]+$" },
+        "name": { "type": "string" },
+        "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+        "licence": { "type": "string", "description": "SPDX id or 'proprietary-local' for packs that must never be redistributed" },
+        "model": { "type": "string", "pattern": "\\.vrm$" },
+        "persona": { "type": "string" },
+        "voice": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["tts_voice"],
+          "properties": { "tts_voice": { "type": "string" } }
+        }
+      }
+    }
+  }
+}

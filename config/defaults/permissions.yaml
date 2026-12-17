@@ -1,0 +1,14 @@
+# What the agent may do without asking (spec §7.3, §15). Defaults are conservative.
+permissions:
+  virtual_assets:
+    create: allow              # allow | ask | deny
+    modify: allow
+    delete: ask
+    max_assets_per_room: 30
+    respect_user_locks: true   # Cannot be turned off
+  tools:
+    read_only: allow
+    side_effects: ask
+    network: ask
+  uploads:
+    images_to_model: ask       # ask | allow | deny

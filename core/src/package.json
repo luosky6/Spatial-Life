@@ -1,0 +1,8 @@
+{
+  "name": "com.spatiallife.core",
+  "version": "0.0.1",
+  "displayName": "SpatialLife Core",
+  "description": "Engine-agnostic core of SpatialLife. Must not reference UnityEngine.",
+  "unity": "6000.0",
+  "license": "Apache-2.0"
+}

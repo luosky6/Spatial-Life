@@ -1,0 +1,24 @@
+# Provider registry. Secrets are never written here: use secret:// references (docs/architecture/configuration.md §4).
+providers:
+  llm:
+    default: deepseek
+    deepseek:
+      base_url: https://api.deepseek.com
+      model: deepseek-flash
+      api_key: secret://deepseek/api_key
+      timeout_s: 30
+  vision:
+    default: llm               # Reuse the LLM when it supports images
+  asr:
+    default: cloud
+    cloud:
+      vendor: unset            # Chosen in SP07
+      endpoint: ""
+      api_key: secret://asr/api_key
+  tts:
+    default: cloud
+    cloud:
+      vendor: unset
+      endpoint: ""
+      api_key: secret://tts/api_key
+      voice: default

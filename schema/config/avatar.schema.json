@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/avatar.schema.json",
+  "title": "avatar config section",
+  "description": "Validates the merged 'avatar' section (defaults + profile + local). Source: config/defaults/avatar.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action_timeout_s",
+    "local_reflex_max_latency_ms",
+    "model_budget"
+  ],
+  "properties": {
+    "model_budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_bones",
+        "max_materials",
+        "max_triangles",
+        "on_exceeded"
+      ],
+      "properties": {
+        "max_triangles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_materials": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "max_bones": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "on_exceeded": {
+          "enum": [
+            "warn",
+            "downgrade",
+            "reject"
+          ]
+        }
+      }
+    },
+    "local_reflex_max_latency_ms": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "action_timeout_s": {
+      "type": "integer",
+      "minimum": 0
+    }
+  }
+}

@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/providers.schema.json",
+  "title": "providers config section",
+  "description": "Validates the merged 'providers' section (defaults + profile + local). Source: config/defaults/providers.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "asr",
+    "llm",
+    "tts",
+    "vision"
+  ],
+  "properties": {
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "deepseek",
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "deepseek",
+            "mock"
+          ]
+        },
+        "deepseek": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "api_key",
+            "base_url",
+            "model",
+            "timeout_s"
+          ],
+          "properties": {
+            "base_url": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "api_key": {
+              "type": "string",
+              "pattern": "^secret://[a-z0-9_.-]+/[a-z0-9_.-]+$",
+              "description": "Secret reference only; plaintext keys are rejected."
+            },
+            "timeout_s": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        }
+      }
+    },
+    "vision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "llm",
+            "mock"
+          ]
+        }
+      }
+    },
+    "asr": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloud",
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "cloud",
+            "pc_local",
+            "mock"
+          ]
+        },
+        "cloud": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "api_key",
+            "endpoint",
+            "vendor"
+          ],
+          "properties": {
+            "vendor": {
+              "type": "string"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "api_key": {
+              "type": "string",
+              "pattern": "^secret://[a-z0-9_.-]+/[a-z0-9_.-]+$",
+              "description": "Secret reference only; plaintext keys are rejected."
+            }
+          }
+        }
+      }
+    },
+    "tts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cloud",
+        "default"
+      ],
+      "properties": {
+        "default": {
+          "enum": [
+            "cloud",
+            "pc_local",
+            "mock"
+          ]
+        },
+        "cloud": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "api_key",
+            "endpoint",
+            "vendor",
+            "voice"
+          ],
+          "properties": {
+            "vendor": {
+              "type": "string"
+            },
+            "endpoint": {
+              "type": "string"
+            },
+            "api_key": {
+              "type": "string",
+              "pattern": "^secret://[a-z0-9_.-]+/[a-z0-9_.-]+$",
+              "description": "Secret reference only; plaintext keys are rejected."
+            },
+            "voice": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  }
+}

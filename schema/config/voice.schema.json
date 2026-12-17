@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/voice.schema.json",
+  "title": "voice config section",
+  "description": "Validates the merged 'voice' section (defaults + profile + local). Source: config/defaults/voice.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "barge_in",
+    "enabled",
+    "routes",
+    "vad"
+  ],
+  "properties": {
+    "enabled": {
+      "type": "boolean"
+    },
+    "routes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offline",
+        "pc_online",
+        "quest_online"
+      ],
+      "properties": {
+        "quest_online": {
+          "enum": [
+            "cloud",
+            "pc_local",
+            "text_only"
+          ]
+        },
+        "pc_online": {
+          "enum": [
+            "cloud",
+            "pc_local",
+            "text_only"
+          ]
+        },
+        "offline": {
+          "enum": [
+            "text_only",
+            "on_device"
+          ]
+        }
+      }
+    },
+    "vad": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "end_of_speech_silence_ms",
+        "provider"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string"
+        },
+        "end_of_speech_silence_ms": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "barge_in": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "gesture_fallback",
+        "raise_vad_threshold_while_speaking"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "raise_vad_threshold_while_speaking": {
+          "type": "boolean"
+        },
+        "gesture_fallback": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

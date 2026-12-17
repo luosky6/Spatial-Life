@@ -1,0 +1,16 @@
+{
+    "name": "SpatialLife.Providers.DeepSeek",
+    "rootNamespace": "SpatialLife.Providers.DeepSeek",
+    "references": [
+        "SpatialLife.Abstractions"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

@@ -1,0 +1,14 @@
+# Voice pipeline (spec §8.2). Backends are chosen per situation; names refer to providers.yaml.
+voice:
+  enabled: true
+  routes:
+    quest_online: cloud
+    pc_online: cloud           # Becomes pc_local in M2
+    offline: text_only
+  vad:
+    provider: silero
+    end_of_speech_silence_ms: 600
+  barge_in:
+    enabled: true
+    raise_vad_threshold_while_speaking: true
+    gesture_fallback: true

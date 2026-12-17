@@ -1,0 +1,21 @@
+# Spatial Engine. Values are initial guesses until M0 measures them (docs/spikes/m0-plan.md).
+spatial:
+  capture:
+    resolution: [1280, 960]
+    max_fps: 5
+  observation_gate:            # Skip localisation while the head moves fast (spec §4.4)
+    max_angular_speed_deg_s: 30
+    max_linear_speed_m_s: 0.5
+  detection:
+    backend: local             # local | pc | disabled  (never "off": YAML reads it as false)
+    model: none                # Set after SP03; permissive licences only (AGPL forbidden)
+    min_fps: 1
+    max_fps: 3
+    min_confidence: 0.45
+  localisation:
+    method: environment_raycast   # environment_raycast | scene_geometry
+    fallback: scene_geometry
+  association:
+    same_object_radius_m: 0.25
+    confirm_after_observations: 2
+    remove_after_missed_visible_observations: 3

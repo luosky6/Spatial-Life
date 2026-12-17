@@ -1,0 +1,9 @@
+# Avatar Engine. Budgets are drafts until SP09 (spec §8.1).
+avatar:
+  model_budget:
+    max_triangles: 30000
+    max_materials: 3
+    max_bones: 120
+    on_exceeded: warn          # warn | downgrade | reject
+  local_reflex_max_latency_ms: 100
+  action_timeout_s: 15

@@ -1,0 +1,6 @@
+# Privacy defaults (spec §15).
+privacy:
+  record_raw_video: false
+  ring_buffer_seconds: 10
+  keep_uploaded_images: false
+  log_redaction: true

@@ -1,0 +1,8 @@
+# PC full runtime (M2+). Only keys that differ from config/defaults/.
+runtime:
+  node_role: pc
+  scheduler:
+    max_concurrent_background: 4
+spatial:
+  detection:
+    backend: pc

@@ -1,0 +1,41 @@
+{
+  "$comment": "Single source of truth for allowed module references. Engines never reference each other; they talk through Abstractions (events, query interfaces). Changing this file is an architecture decision (AGENTS.md §1.2). Checked by SpatialLife.ArchitectureTests.",
+  "modules": {
+    "SpatialLife.Abstractions": [],
+    "SpatialLife.Avatar": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Cognition": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Infrastructure": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Life": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Providers.DeepSeek": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Providers.Mock": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.Runtime": [
+      "SpatialLife.Abstractions",
+      "SpatialLife.Infrastructure",
+      "SpatialLife.Spatial",
+      "SpatialLife.World",
+      "SpatialLife.Life",
+      "SpatialLife.Cognition",
+      "SpatialLife.Avatar",
+      "SpatialLife.Providers.DeepSeek",
+      "SpatialLife.Providers.Mock"
+    ],
+    "SpatialLife.Spatial": [
+      "SpatialLife.Abstractions"
+    ],
+    "SpatialLife.World": [
+      "SpatialLife.Abstractions"
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+# Copy to config/local/local.yaml (git-ignored) for machine-specific overrides.
+# Never put API keys here; see docs/architecture/configuration.md §4.
+runtime:
+  observability:
+    log_level: debug

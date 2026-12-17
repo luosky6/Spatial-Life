@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://spatiallife.dev/schema/config/privacy.schema.json",
+  "title": "privacy config section",
+  "description": "Validates the merged 'privacy' section (defaults + profile + local). Source: config/defaults/privacy.yaml",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "keep_uploaded_images",
+    "log_redaction",
+    "record_raw_video",
+    "ring_buffer_seconds"
+  ],
+  "properties": {
+    "record_raw_video": {
+      "type": "boolean"
+    },
+    "ring_buffer_seconds": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "keep_uploaded_images": {
+      "type": "boolean"
+    },
+    "log_redaction": {
+      "type": "boolean"
+    }
+  }
+}
