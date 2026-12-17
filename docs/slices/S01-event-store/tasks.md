@@ -1,0 +1,36 @@
+# S01 事件与存储基础 — 任务（tasks）
+
+> 状态：草稿 · 更新：2026-12-17 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
+
+## 当前状态（每次停下前更新；跨会话交接只看这里）
+- 进度：spec / plan / tasks 草稿已完成，等协调者审核；未写任何代码。
+- 已定决定：无（全部取舍见 spec §9，共 8 项待确认）。
+- 踩过的坑：`netstandard2.1` 不自带 `System.Text.Json`，JSON 库也是新依赖（S01-Q2）。
+- 未提交改动：无。
+- 阻塞：S01-Q1（SQLite 绑定）、S01-Q2（JSON 库）、S01-Q3（schema 校验方式）、S01-Q4（配置项）须用户 / 协调者批准后，T02、T04、T06、T07 才能开始；T01、T03、T05 在 spec 冻结后即可开始。
+- 待真机：无（Quest IL2CPP 验证归 SP10）。
+
+## 任务清单
+按执行顺序排列，完成一项立即勾选。spec 冻结前不开始 T01 之后的任何任务。
+
+- [ ] S01-T01 契约：在 `SpatialLife.Abstractions` 落地 plan §2.1 的全部接口与类型 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · 关联：全部 AC
+- [ ] S01-T02 配置：新增 plan §4 的配置项与 schema —— 完成标准：`make check-config` 通过 · 角色：主 Agent · 关联：S01-AC-17 · 前置：S01-Q4
+- [ ] S01-T03 Mock：`ManualClock`、`DeterministicIdGenerator`、`InMemoryStorageFactory` —— 完成标准：可被测试引用，行为满足契约 · 角色：core-dev · 关联：S01-AC-08～AC-10、AC-12
+- [ ] S01-T04 信封样例与 schema 校验：`schema/events/fixtures/envelope/{valid,invalid}/` 及校验接入 `make verify` —— 角色：主 Agent（脚本）+ core-dev（样例） · 关联：S01-AC-06、AC-07 · 前置：S01-Q3
+- [ ] S01-T05 AC 测试（预期红）：新建 `SpatialLife.Infrastructure.Tests` 与 `SpatialLife.StorageKillHarness`，覆盖 AC-01～AC-16；存储契约测试对 Mock 与 SQLite 参数化 —— 角色：test-author · 关联：S01-AC-01～AC-16
+- [ ] S01-T06 实现：`SystemClock`、`Uuid7Generator`、`HybridLogicalClock`、`JsonEventSerializer` —— 完成标准：AC-01～AC-07 转绿 · 角色：core-dev · 前置：S01-Q2
+- [ ] S01-T07 实现：`SqliteStorageFactory`（事件日志、快照、触发器、存档版本与迁移、打开时检查）—— 完成标准：AC-08～AC-16 转绿 · 角色：core-dev · 前置：S01-Q1、S01-Q4
+- [ ] S01-T08 依赖登记：`Directory.Packages.props`、`THIRD_PARTY.md`、asmdef 预编译引用；建议协调者补 ADR-0003（SQLite 绑定）—— 角色：主 Agent · 前置：S01-Q1、S01-Q2 获批
+- [ ] S01-T09 性能基线：开发机上 1 万条事件写入 / 读取耗时，记入状态卡（不作为 AC）—— 角色：core-dev
+- [ ] S01-T10 交给 SP10：写明在 Unity 中引用 `core/src`、运行写入 / 查询 / 强杀测试的步骤 —— 角色：core-dev · 关联：SP10
+- [ ] S01-T11 文档：CHANGELOG、状态卡、`make verify` 全绿 —— 角色：doc-keeper · 关联：S01-AC-17
+
+## 执行记录
+每个任务、每份回执一行，只追加不修改；harness 与模型必填（agent-collaboration.md §6，提交钩子与 CI 会检查）。
+
+| 时间 | 任务 | 内容 | 角色 | harness | 模型 | 结果 / 提交 | 备注 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-17 | S01 起草 | 起草 spec / plan / tasks，列出 8 项待确认 | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 只改文档，未写代码 |
+
+## 计划外改动
+执行中新发现的小改动或 bug，注明原因。
