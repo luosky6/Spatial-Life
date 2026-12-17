@@ -3,6 +3,7 @@ assets-local/
 config/local/*
 !config/local/local.example.yaml
 recordings/
+.coord/
 .env
 .env.*
 

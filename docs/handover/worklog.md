@@ -1,0 +1,11 @@
+# 工作记录（切片以外的改动）
+
+> 状态：滚动更新 · 更新：2026-12-17 · 关联：PLT、FIX、CFG、DOC、ADR 及未建结果文档的 SP 改动 · 规则见 [agent-collaboration.md](../architecture/agent-collaboration.md) §6
+
+切片内的改动记在该切片 `tasks.md` 的“执行记录”里，这里只记不属于任何切片的改动。每个改动非 `docs/` 文件的提交都必须在本表（或对应切片 / 验证结果）**新增一行**，否则提交钩子和 CI 会拦截（`scripts/check_records.py`）。提交号在提交前未知时写“本提交”。只追加，不修改历史行。
+
+| 时间 | ID | 内容 | 角色 | harness | 模型 | 提交 | 备注 |
+|---|---|---|---|---|---|---|---|
+| 2026-12-17 | PLT | 仓库骨架：规格 V1.1、M0 计划、协作与文档规范、core 骨架、分层配置与 schema | 主 Agent | claude-code | claude-opus-5-5 | 01fc609 | 补记 |
+| 2026-12-17 | PLT | 提交 git-lfs 钩子，`make setup` 启用 LFS | 主 Agent | claude-code | claude-opus-5-5 | b35e158 | 补记 |
+| 2026-12-17 | PLT | 跨 harness 协作：md 协调通道 `coord.py`、留档拦截 `check_records.py`、角色与流程迁到 `docs/agents/`、模型能力分档 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户决定：跨 harness 用 md 通信、记录 harness 与模型、拦截 |

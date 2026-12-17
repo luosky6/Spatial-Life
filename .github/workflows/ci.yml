@@ -14,9 +14,13 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: python3 scripts/check_docs.py
       - run: uv run -q scripts/check_config.py
-      - name: Commit messages (IDs, no agent attribution)
-        if: github.event_name == 'pull_request'
-        run: python3 scripts/check_commit_msg.py --range ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}
+      - name: Commits — IDs, no agent attribution, execution records (blocking)
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || format('{0}..{1}', github.event.before, github.sha) }}
+        run: |
+          if [[ "$RANGE" == 0000000000000000000000000000000000000000..* ]]; then RANGE="${GITHUB_SHA}~1..${GITHUB_SHA}"; fi
+          python3 scripts/check_commit_msg.py --range "$RANGE"
+          python3 scripts/check_records.py --range "$RANGE"
 
   core:
     runs-on: ubuntu-latest

@@ -25,6 +25,11 @@
 | Provider | `Provider` | 外部能力的可替换实现：模型、ASR、TTS、视觉等 |
 | 配置档 | `Profile` | 一组配置覆盖：`quest-lite`、`pc-full`、`dev` |
 | 角色包 | `Pack` | 模型、人格、语音配置的组合（SPEC §8.1） |
+| 协调者 | Coordinator | 当前负责派任务、验收、提交的会话，同一时间只有一个，可以属于任何 harness |
+| harness | Harness | 运行 Agent 的工具，如 claude-code、codex、cursor |
+| 能力档 | Tier | T1、T2、T3，角色按能力档选模型，各 harness 自行对照具体模型 |
+| 执行记录 | Execution record | 每个改动一行，写明执行者的 harness 和模型（agent-collaboration.md §6） |
+| 协调通道 | Coordination channel | `.coord/` 下的 md 文件，跨 harness 通信用，由 `scripts/coord.py` 操作 |
 | 切片 | Slice | 一个可交付需求的单位，编号 `SNN` |
 | 验证项 | Spike | 回答一个技术问题的最小实验，编号 `SPNN` |
 | 设备验证 | Device test | 需要用户在真机上执行的步骤，编号 `DT-NNN` |

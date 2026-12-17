@@ -2,7 +2,7 @@
 
 > 状态：生效 · 更新：2026-12-17 · 适用：参与本仓库的所有编码 Agent（Claude、Codex、Cursor、Copilot 等）和人
 
-本文件是仓库协作规则的**唯一权威出处**。`CLAUDE.md` 通过引用本文件加载它，`CONTRIBUTING.md` 只放入口链接。细节规范在下文链接的文档里；如果本文件与链接文档不一致，以链接文档为准，并修正本文件。
+本文件是仓库协作规则的**唯一权威出处**，与 harness 无关：Claude Code、Codex、Cursor、Copilot、Gemini CLI 等都遵守同一套。`CLAUDE.md` 通过引用本文件加载它，`CONTRIBUTING.md` 只放入口链接。**开工前先读 [docs/agents/README.md](docs/agents/README.md)**：如何登记会话、角色卡、流程、能力档。细节规范在下文链接的文档里；如果本文件与链接文档不一致，以链接文档为准，并修正本文件。
 
 SpatialLife 是一个开源的空间智能体运行框架：在 Meta Quest 3 的 MR 环境中运行持续存在的数字角色，PC 端可选增强。总体规格见 [docs/PROJECT_SPEC.md](docs/PROJECT_SPEC.md)，当前阶段为 **M0 技术验证**（[m0-plan](docs/spikes/m0-plan.md)）。
 
@@ -22,7 +22,9 @@ SpatialLife 是一个开源的空间智能体运行框架：在 Meta Quest 3 的
 8. **密钥和隐私数据不外泄。** API Key 只能用 `secret://` 引用，不进仓库、日志或同步内容；默认不保存原始视频和音频；图片上传必须先经过授权。
 9. **许可证要干净。** 不引入 GPL/AGPL 依赖（包括 Ultralytics YOLO 的代码和权重）；新依赖先登记到 [THIRD_PARTY.md](THIRD_PARTY.md)；不提交 `assets-local/` 和未获授权的角色资产。
 10. **提交不署 Agent 的名。** 不加 `Co-Authored-By: <Agent>`、“Generated with …”之类的行；作者和提交者都用用户本人的 git 身份。由 `.githooks/commit-msg` 和 CI 检查。
-11. **真机结论要有实测记录。** 性能、精度、延迟的结论必须附带实验记录（[spikes](docs/spikes/)）；不能用模拟或 Editor 结果代替真机。
+11. **每个改动都要留档。** 改动 `docs/` 以外文件的提交，必须在同一提交里新增一行执行记录，写明 harness 和模型（[agent-collaboration.md](docs/architecture/agent-collaboration.md) §6）。由提交钩子和 CI 拦截检查。
+12. **跨 harness 只通过 md 协调通道通信**（`scripts/coord.py`）；同 harness 可以用原生消息，但结论性内容要用 `coord.py note` 记一行。
+13. **真机结论要有实测记录。** 性能、精度、延迟的结论必须附带实验记录（[spikes](docs/spikes/)）；不能用模拟或 Editor 结果代替真机。
 
 ## 1. 改动边界
 
@@ -48,20 +50,23 @@ SpatialLife 是一个开源的空间智能体运行框架：在 Meta Quest 3 的
 
 - `assets-local/`、`config/local/`、`.env*`、`recordings/`，以及仓库以外的任何文件；
 - 已发布的存档迁移和 schema 版本（出了问题就新增版本，不改旧版本）；
-- 跳过钩子提交（`--no-verify`），或修改 git 用户配置。
+- 跳过钩子提交（`--no-verify`），或修改 git 用户配置；
+- 修改执行记录、worklog、通信归档中已有的行（只能追加）。
 
 ## 2. 开工前阅读顺序（只读当前任务需要的部分）
 
 1. 本文件（Claude 会自动加载）。
-2. 当前切片的 `docs/slices/<切片>/tasks.md` **状态卡**，再看同目录的 `spec.md`；做验证项时读 `docs/spikes/m0-plan.md` 里对应的一节。
-3. 任务单点名的规格章节、ADR、架构文档。**不要通读 `docs/`。**
-4. 命名以 [术语表](docs/domain/glossary.md) 为准。
+2. [docs/agents/README.md](docs/agents/README.md)：用 `python3 scripts/coord.py register` 登记会话，并读自己的 `inbox`。
+3. 当前切片的 `docs/slices/<切片>/tasks.md` **状态卡**，再看同目录的 `spec.md`；做验证项时读 `docs/spikes/m0-plan.md` 里对应的一节。
+4. 任务单点名的规格章节、ADR、架构文档。**不要通读 `docs/`。**
+5. 命名以 [术语表](docs/domain/glossary.md) 为准。
 
 ## 3. 规范索引
 
 | 主题 | 文档 |
 |---|---|
-| 多 Agent 协作：角色、任务单、回执、通信、交接 | [agent-collaboration.md](docs/architecture/agent-collaboration.md) |
+| 多 Agent 协作：角色、任务单、回执、通信、留档、交接 | [agent-collaboration.md](docs/architecture/agent-collaboration.md) |
+| 接入指南、角色卡、流程、能力档（任何 harness） | [docs/agents/](docs/agents/README.md) |
 | 文档：类型、头部格式、编号、模板 | [documentation.md](docs/conventions/documentation.md) |
 | 代码风格：C# / TS / Python | [coding.md](docs/conventions/coding.md) |
 | Git：分支、提交信息、worktree、钩子 | [git.md](docs/conventions/git.md) |
@@ -75,6 +80,7 @@ SpatialLife 是一个开源的空间智能体运行框架：在 Meta Quest 3 的
 - [ ] `make verify` 通过（文档、配置、提交信息、core 构建与测试）
 - [ ] 没有越过模块边界，没有新增写死的参数，新依赖已登记许可证
 - [ ] 受影响的文档已更新，`tasks.md` 已勾选、状态卡已更新，CHANGELOG 已记录
+- [ ] 每个改动都有执行记录行，写明 harness 和模型
 - [ ] 提交信息引用了 ID，并且没有 Agent 署名
 
 ## 5. 遇到这些情况，先停下来问

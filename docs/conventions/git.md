@@ -38,6 +38,10 @@
 - 本地由 `.githooks/commit-msg` 检查（`make setup` 会启用钩子；`.githooks/` 中另有 git-lfs 生成的 4 个钩子，不要删除），CI 会对 PR 中的每个提交再检查一遍。
 - 不用 `--no-verify` 绕过钩子。
 
+## 3.1 执行记录（硬性规则）
+
+改动 `docs/` 以外文件的提交，必须在同一提交里新增一行执行记录，写明 harness 和模型。按标题前缀决定位置：`SNN` 记在切片 tasks.md，`SPNN` 记在结果文档或 worklog，其余记在 `docs/handover/worklog.md`。由 `scripts/check_records.py` 在 commit-msg 钩子和 CI 中拦截（[agent-collaboration.md](../architecture/agent-collaboration.md) §6）。
+
 ## 4. 不提交的内容
 
 由 `.gitignore` 保证：
