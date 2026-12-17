@@ -1,6 +1,6 @@
 # S01 事件与存储基础 — 规格（spec）
 
-> 状态：草稿 · 更新：2026-12-17 · 关联：FR-13、D-14、ADR-0001、SP10 · SPEC §11.1、§11.2、§13
+> 状态：已冻结 · 更新：2026-12-17 · 关联：FR-13、D-14、ADR-0001、SP10 · SPEC §11.1、§11.2、§13
 > 里程碑：M1 · 依赖切片：无 · 依赖验证项：SP10（仅真机部分：Quest 上 IL2CPP 运行，不在本切片验收）
 
 ## 1. 目标
@@ -119,16 +119,18 @@ flowchart LR
 | S01-AC-16 | 头部被写坏或截断的存档文件 | 打开存档 | 抛出 `StorageCorruptedException`，文件哈希不变 | 自动测试（SQLite） |
 | S01-AC-17 | 本切片全部代码 | 运行架构测试与配置检查 | `Abstractions` 无包引用、core 不出现 `UnityEngine`、模块引用与 `module-dependencies.json` 一致；新增配置项通过 `make check-config` | `make verify` |
 
-## 9. 待确认问题
+## 9. 待确认问题（已全部决定）
 
-全部清空后，才能把状态改为“已冻结”。编号为切片内临时编号，协调者合并时可改登记为全局 `Q-NNN`（[open-questions.md](../../quality/open-questions.md)）。
+**2026-12-17 决定：** 用户同意全部按下表“推荐”一列执行。其中 Q1、Q2、Q4、Q5 由用户批准，Q3、Q6、Q7、Q8 由协调者决定、用户确认。补充修正：S01-Q4 的 `integrity_check_on_open` 取值 `off` 改为 `disabled`（YAML 1.1 会把 `off` 解析成布尔值，见 ADR-0002）。SQLitePCLRaw 与 Newtonsoft.Json 在 Quest IL2CPP 上的可用性，作为全局问题 Q-005 交给 SP10 验证。
+
+下表保留原始候选，供追溯。
 
 | # | 问题 | 候选 | 推荐 |
 |---|---|---|---|
 | S01-Q1 | **SQLite 绑定库**（需同时用于 dotnet 测试与 Unity IL2CPP / Android arm64；许可证须能与 Apache-2.0 一起分发；禁止 GPL/AGPL）。新增依赖须经用户批准，现在未添加 | A. **SQLitePCLRaw**（`core` + `provider.e_sqlite3` + `lib.e_sqlite3`，Apache-2.0；原生库 e_sqlite3 为 SQLite 公有领域）直接用其底层 API，在 Infrastructure 中写一层薄封装<br>B. **Microsoft.Data.Sqlite**（MIT），ADO.NET 接口，底层仍是 SQLitePCLRaw<br>C. **sqlite-net**（MIT，ORM；Unity 侧有打包好原生库的 `unity-sqlite-net`，MIT） | **A**：依赖最少、无反射 ORM，IL2CPP 裁剪风险最低；只需要追加、按序读、快照几种固定 SQL，不需要 ORM。B 作为退路（同一原生库，换成 ADO.NET 只影响封装层）。C 依赖反射映射，IL2CPP 下需额外 `link.xml`，不推荐。三者在 Quest 上的原生库加载均须 SP10 实测；Unity 侧如何放入 arm64 原生库在 SP10 确定 |
 | S01-Q2 | **JSON 库**（信封与 payload 的序列化在 Infrastructure；`netstandard2.1` 不自带 `System.Text.Json`），同样是新增依赖 | A. **Newtonsoft.Json**（MIT；Unity 官方包 `com.unity.nuget.newtonsoft-json` 已提供 IL2CPP 可用的版本）<br>B. **System.Text.Json** NuGet（MIT；在 Unity 中需连带 `System.Memory`、`System.Text.Encodings.Web` 等多个 DLL，易与 Unity 自带程序集冲突）<br>C. 自写只覆盖信封的最小 JSON 读写器，payload 作为原始 JSON 文本透传 | **A**。Abstractions 中 payload 一律以原始 JSON 文本（`string`）表示，不引用任何 JSON 库，日后更换实现只影响 Infrastructure |
 | S01-Q3 | **信封与 schema 的一致性测试方式** | A. 在 `schema/events/fixtures/envelope/` 放合法 / 非法样例；C# 测试按目录判定；另加一个 Python 检查（复用已登记的 `jsonschema`），由 `make verify` 调用。需改 `scripts/` 与 `Makefile`（AGENTS.md §1.2），无新依赖<br>B. C# 测试项目引入 **JsonSchema.Net**（MIT，仅测试用，不随包分发），在 dotnet 测试内直接校验 | **A**：不新增依赖，且 schema 的跨语言校验本来就由 Python 负责（`check_config.py`）。若不想改 `scripts/`，选 B |
-| S01-Q4 | **新增配置项与暂定值**（改动 `config/defaults/` 与 `schema/` 须经批准） | `runtime.storage.sqlite_synchronous: full`（`full` / `normal`）<br>`runtime.storage.busy_timeout_ms: 5000`<br>`runtime.storage.integrity_check_on_open: quick`（`off` / `quick` / `full`）<br>`runtime.storage.snapshots_kept: 3`<br>`runtime.clock.hlc_max_drift_ms: 60000` | 按左列暂定，全部标“初稿”，SP10 实测后修订（并入 Q-004）。`full` 能在掉电时也不丢已提交事务，代价是写入稍慢；进程强杀场景下 `normal` 也安全 |
+| S01-Q4 | **新增配置项与暂定值**（改动 `config/defaults/` 与 `schema/` 须经批准） | `runtime.storage.sqlite_synchronous: full`（`full` / `normal`）<br>`runtime.storage.busy_timeout_ms: 5000`<br>`runtime.storage.integrity_check_on_open: quick`（`disabled` / `quick` / `full`）<br>`runtime.storage.snapshots_kept: 3`<br>`runtime.clock.hlc_max_drift_ms: 60000` | 按左列暂定，全部标“初稿”，SP10 实测后修订（并入 Q-004）。`full` 能在掉电时也不丢已提交事务，代价是写入稍慢；进程强杀场景下 `normal` 也安全 |
 | S01-Q5 | **存档损坏或版本过高时的行为**（用户可感知） | A. 拒绝打开、不动文件、抛出类型化错误，由上层提示用户；恢复备份等界面归 S12<br>B. 自动把坏文件改名保留，再新建空存档继续运行 | **A**：不自动丢弃或移动用户数据；B 会让角色“失忆”且用户不知情 |
 | S01-Q6 | **存档备份**（已有配置键 `runtime.storage.backups_kept`）归哪个切片 | A. S12（存档控制：导出 / 删除 / 导入 / 重启恢复）<br>B. S01 一并实现（定期备份 + 迁移前备份） | **A**，S01 不做文件级备份（迁移在事务内，失败即回滚）。若用户希望迁移前必须有文件级备份，则改为 B 的一部分 |
 | S01-Q7 | **节点 ID 的来源** | A. 首次建档时生成 UUIDv7，存入存档元数据<br>B. 由配置项指定（如 `runtime.node_id`） | **A**，用户无需配置。导入存档到另一台设备时节点 ID 如何处理，归 S12 |

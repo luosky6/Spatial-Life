@@ -12,7 +12,7 @@ Agent 不能操作头显，需要真机执行的步骤都排在这里，由用�
 - 构建：`main` 上含 `unity/Assets/Spikes/SP00/` 的提交；用 Unity Editor 构建，无 `make` 命令、无配置档。
 - 前置：
   - Arch Linux，已有 `adb`；Meta 账号、Unity 账号；Quest 3、USB-C 数据线、手机上的 Meta Horizon App；磁盘空间预留数十 GB。
-  - **批准引入依赖**（执行本单即视为批准，不同意请先说）：Meta XR MR Utility Kit（`com.meta.xr.mrutilitykit`，连带 Meta XR Core SDK）、Unity OpenXR Plugin、XR Plugin Management、URP。清单见 [THIRD_PARTY.md](../../THIRD_PARTY.md) “待引入”；许可协议在安装时由你本人阅读和接受。
+  - **依赖已批准**（用户 2026-12-17）：Meta XR MR Utility Kit（`com.meta.xr.mrutilitykit`，连带 Meta XR Core SDK）、Unity OpenXR Plugin、XR Plugin Management、URP。清单见 [THIRD_PARTY.md](../../THIRD_PARTY.md) “待引入”。许可协议在安装时由你本人阅读和接受。
   - **已知风险**：查到的 [Meta 官方教程](https://developers.meta.com/horizon/documentation/unity/unity-passthrough-tutorial/) 只把 Windows 10+ 和 macOS 列为开发机，没有 Linux。Linux 上能否导入 SDK 并打出可用 APK **未经验证**，第 7 步就是为此设的关卡。Editor 内 Play 模式和 Meta Horizon Link 调试不要指望可用。
 - 步骤（标“待确认”的是没有官方出处的经验做法，以实际为准）：
   1. 安装 Unity Hub（AUR 包 [unityhub](https://aur.archlinux.org/packages/unityhub)；AUR 是社区维护的，先看一眼 `PKGBUILD`）：

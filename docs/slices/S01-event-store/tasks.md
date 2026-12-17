@@ -1,13 +1,13 @@
 # S01 事件与存储基础 — 任务（tasks）
 
-> 状态：草稿 · 更新：2026-12-17 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
+> 状态：已冻结 · 更新：2026-12-17 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：spec / plan / tasks 草稿已完成，等协调者审核；未写任何代码。
-- 已定决定：无（全部取舍见 spec §9，共 8 项待确认）。
+- 进度：spec / plan 已冻结（2026-12-17），可以开始实现；未写任何代码。
+- 已定决定：S01-Q1～Q8 全部按推荐（spec §9）：SQLitePCLRaw、Newtonsoft.Json、样例 + Python 校验、配置初稿值（`integrity_check_on_open` 取值用 `disabled` 而非 `off`）、损坏即拒绝打开、备份归 S12、建档生成节点 ID、同步接口。
 - 踩过的坑：`netstandard2.1` 不自带 `System.Text.Json`，JSON 库也是新依赖（S01-Q2）。
 - 未提交改动：无。
-- 阻塞：S01-Q1（SQLite 绑定）、S01-Q2（JSON 库）、S01-Q3（schema 校验方式）、S01-Q4（配置项）须用户 / 协调者批准后，T02、T04、T06、T07 才能开始；T01、T03、T05 在 spec 冻结后即可开始。
+- 阻塞：无。依赖、`scripts/`、`Makefile`、配置默认值的改动已获批准，按 plan 执行；Quest 上的原生库加载留给 SP10（Q-005）。
 - 待真机：无（Quest IL2CPP 验证归 SP10）。
 
 ## 任务清单
@@ -31,6 +31,7 @@
 | 时间 | 任务 | 内容 | 角色 | harness | 模型 | 结果 / 提交 | 备注 |
 |---|---|---|---|---|---|---|---|
 | 2026-12-17 | S01 起草 | 起草 spec / plan / tasks，列出 8 项待确认 | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 只改文档，未写代码 |
+| 2026-12-17 | S01 冻结 | 验收草稿；记录用户决定（Q1～Q8 全部按推荐）；`off` 改为 `disabled`；状态改为已冻结 | 主 Agent | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用户：全部按推荐 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

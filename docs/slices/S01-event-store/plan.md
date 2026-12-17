@@ -1,6 +1,6 @@
 # S01 事件与存储基础 — 方案（plan）
 
-> 状态：草稿 · 更新：2026-12-17 · 关联：S01、ADR-0001、SP10 · 规格：`./spec.md`
+> 状态：已冻结 · 更新：2026-12-17 · 关联：S01、ADR-0001、SP10 · 规格：`./spec.md`
 
 ## 1. 方案概述
 
@@ -140,7 +140,7 @@ StorageCorruptedException, StorageVersionTooNewException, StorageMigrationExcept
 |---|---|---|---|
 | `runtime.storage.sqlite_synchronous` | `full` | `full` / `normal` | 提交的持久性级别 |
 | `runtime.storage.busy_timeout_ms` | `5000` | ≥ 0 | 数据库被占用时的等待上限 |
-| `runtime.storage.integrity_check_on_open` | `quick` | `off` / `quick` / `full` | 打开时的完整性检查（`quick_check` / `integrity_check`） |
+| `runtime.storage.integrity_check_on_open` | `quick` | `disabled` / `quick` / `full` | 打开时的完整性检查（`quick_check` / `integrity_check`） |
 | `runtime.storage.snapshots_kept` | `3` | ≥ 1 | 每个组件保留的快照份数 |
 | `runtime.clock.hlc_max_drift_ms` | `60000` | ≥ 0 | 接受远端 HLC 的最大超前量 |
 

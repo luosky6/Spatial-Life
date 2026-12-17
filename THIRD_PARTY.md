@@ -12,9 +12,9 @@
 
 ## 待引入（需 SP 验证后登记）
 
-Meta XR SDK / MRUK、UniVRM、YamlDotNet、SQLite 绑定、检测模型、VAD 模型、ASR/TTS SDK。
+Meta XR SDK / MRUK、UniVRM、YamlDotNet、SQLite 绑定（已批准 SQLitePCLRaw，Apache-2.0）、JSON（已批准 Newtonsoft.Json，MIT）、检测模型、VAD 模型、ASR/TTS SDK。
 
-SP00 待用户批准引入（见 [device-tests.md](docs/handover/device-tests.md) DT-001；仅列出，不算登记，版本与许可证条款安装时核对）：
+SP00 引入（用户 2026-12-17 已批准；见 [device-tests.md](docs/handover/device-tests.md) DT-001；仅列出，不算登记，版本与许可证条款安装时核对）：
 
 | 名称 | 许可证 |
 |---|---|

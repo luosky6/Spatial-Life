@@ -13,3 +13,4 @@
 | 2026-12-17 | DOC | 补充路线：S14 分层记忆（M1）、空间 MCP Server 与 Skill、手-物交互（M2）、局部几何重建（M3）；规格新增 FR-16、FR-17、§7.4，§19 第 21 条 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户同意按建议补进路线 |
 | 2026-12-17 | DOC | 规格新增 §20.2 V2 候选方向：主线“长期第一人称空间记忆”，V2-01～V2-07；§19 第 22 条；明确不做仿真机器人 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户同意写入规格 |
 | 2026-12-17 | SP00 | 安装与建工程操作单 DT-001、真机验证单 DT-002、SP00 实验脚本（未在 Unity 中验证）、THIRD_PARTY 待引入清单 | unity-dev | claude-code | claude-sonnet-5-5 | 本提交 | 待用户：批准依赖、执行 DT；Linux 开发机无官方支持声明 |
+| 2026-12-17 | DOC | 验收并合并 SP00（DT-001、DT-002、实验脚本）与 S01 草稿；S01 规格冻结（Q1～Q8 按推荐），新增 Q-005；DT-001 改为依赖已批准 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：全部按推荐 |
