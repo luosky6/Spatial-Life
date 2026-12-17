@@ -13,3 +13,13 @@
 ## 待引入（需 SP 验证后登记）
 
 Meta XR SDK / MRUK、UniVRM、YamlDotNet、SQLite 绑定、检测模型、VAD 模型、ASR/TTS SDK。
+
+SP00 待用户批准引入（见 [device-tests.md](docs/handover/device-tests.md) DT-001；仅列出，不算登记，版本与许可证条款安装时核对）：
+
+| 名称 | 许可证 |
+|---|---|
+| Meta XR MR Utility Kit（`com.meta.xr.mrutilitykit`） | Meta 专有 SDK 许可协议（名称待确认） |
+| Meta XR Core SDK（MRUK 的依赖） | Meta 专有 SDK 许可协议（名称待确认） |
+| Unity OpenXR Plugin（`com.unity.xr.openxr`） | Unity 包许可（待确认） |
+| XR Plugin Management（`com.unity.xr.management`） | Unity 包许可（待确认） |
+| Universal RP（`com.unity.render-pipelines.universal`） | Unity 包许可（待确认） |
