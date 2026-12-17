@@ -10,7 +10,7 @@ help: ## List commands
 
 setup: ## Enable repo git hooks (commit message + no agent attribution)
 	git config core.hooksPath .githooks
-	@command -v git-lfs >/dev/null || echo "WARN: git-lfs not installed (needed before adding binary assets)"
+	@if command -v git-lfs >/dev/null; then git lfs install --local >/dev/null && echo "git-lfs enabled"; else echo "WARN: git-lfs not installed (needed before adding binary assets)"; fi
 	@command -v dotnet >/dev/null || echo "WARN: .NET SDK not installed (needed for core-build / core-test)"
 
 lint-docs: ## Check doc headers, names and relative links

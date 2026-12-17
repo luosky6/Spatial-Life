@@ -35,7 +35,7 @@
 
 - **任何 Agent 提交时都不把自己加为作者、提交者或共同作者。** 不加 `Co-Authored-By: <Agent>` 行，也不加 “Generated with …” 之类的标记。
 - 作者和提交者都使用用户本人的 git 身份。Agent 不修改 `user.name` 和 `user.email`。
-- 本地由 `.githooks/commit-msg` 检查（`make setup` 会启用钩子），CI 会对 PR 中的每个提交再检查一遍。
+- 本地由 `.githooks/commit-msg` 检查（`make setup` 会启用钩子；`.githooks/` 中另有 git-lfs 生成的 4 个钩子，不要删除），CI 会对 PR 中的每个提交再检查一遍。
 - 不用 `--no-verify` 绕过钩子。
 
 ## 4. 不提交的内容
