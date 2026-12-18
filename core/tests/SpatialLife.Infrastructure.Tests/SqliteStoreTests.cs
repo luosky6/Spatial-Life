@@ -84,10 +84,27 @@ public class SqliteStoreTests : IDisposable
         CreateWithEvents(10);
         using (var raw = new RawDb(_db)) raw.Exec("PRAGMA user_version = 9");
         var before = Files.Sha256(_db);
+        var filesBefore = Files.List(_dir.Path);
         var ex = Assert.Throws<StorageVersionTooNewException>(() => Factory().Open());
         Assert.Equal(9, ex.FileVersion);
         Assert.Equal(1, ex.SupportedVersion);
         Assert.Equal(before, Files.Sha256(_db));
+        Assert.Equal(filesBefore, Files.List(_dir.Path)); // no -wal / -shm left behind (review fix 2)
+    }
+
+    // S01-AC-15 / review fix 2: the immutable pre-check works for paths with spaces, '#', '%' and non-ASCII.
+    [Fact]
+    public void Ac15_RefusedOpenLeavesNoFilesForUnusualPaths()
+    {
+        var dir = Path.Combine(_dir.Path, "a b#c%20 存档");
+        Directory.CreateDirectory(dir);
+        var db = Path.Combine(dir, "x y.db");
+        using (new SqliteStorageFactory(new SqliteStorageOptions(db, SqliteSynchronous.Full, 5000, IntegrityCheckMode.Quick, 3), _ids, _clock).Open()) { }
+        using (var raw = new RawDb(db)) raw.Exec("PRAGMA user_version = 5");
+        var filesBefore = Files.List(dir);
+        Assert.Throws<StorageVersionTooNewException>(() =>
+            new SqliteStorageFactory(new SqliteStorageOptions(db, SqliteSynchronous.Full, 5000, IntegrityCheckMode.Quick, 3), _ids, _clock).Open());
+        Assert.Equal(filesBefore, Files.List(dir));
     }
 
     // S01-AC-15: registered migration 1 -> 2 runs
@@ -149,9 +166,10 @@ public class SqliteStoreTests : IDisposable
         }
         File.WriteAllBytes(_db, bytes);
         var before = Files.Sha256(_db);
+        var filesBefore = Files.List(_dir.Path);
         Assert.Throws<StorageCorruptedException>(() => Factory().Open());
         Assert.Equal(before, Files.Sha256(_db));
-        Assert.False(File.Exists(_db + "-wal") && new FileInfo(_db + "-wal").Length > 0);
+        Assert.Equal(filesBefore, Files.List(_dir.Path)); // no -wal / -shm left behind (review fix 2)
     }
 
     // Spec §7: a store locked by another connection fails with a typed error after busy_timeout_ms.

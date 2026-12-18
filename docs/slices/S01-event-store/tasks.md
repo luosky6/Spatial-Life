@@ -46,6 +46,7 @@
 | 2026-12-18 | S01-T10 | 交给 SP10 的运行说明 `sp10-handoff.md`（Unity 引用 core、托管 / 原生库放置、Quest 上写入 / 查询 / 强杀 20 次的步骤与判定）；harness README | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 原生库放置与 manifest 引用留给 SP10 |
 | 2026-12-18 | S01-T11 | CHANGELOG、状态卡；`make verify` 全绿（文档、配置、信封样例、core 构建与 124 项测试、C# 生成信封校验） | doc-keeper | claude-code | claude-opus-5-5 | 完成 · 本提交 | spec 状态保持“已冻结” |
 | 2026-12-18 | S01 审查修复 1 | payload 规范化：Abstractions 新增 `CanonicalJson`（紧凑、数字原文、字符串统一转义、幂等）与 `EventEnvelope.WithCanonicalPayload`；Mock 与 SQLite 追加前规范化再存储 / 比较；`JsonEventSerializer` 反序列化取 payload 原文规范化，序列化也输出规范形式 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`Ac09_SemanticallyEqualPayloadIsDuplicate`×3 实现、`CanonicalJsonTests`；现全绿 |
+| 2026-12-18 | S01 审查修复 2 | 被拒绝打开的存档不再留下 -wal / -shm：PreCheck 在没有 -wal 时用 URI `mode=ro&immutable=1` 打开（路径做百分号编码，兼容空格、#、% 与 Windows 盘符），已有 -wal 时保持原做法 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：目录多出 store.db-shm / -wal）：`Ac15_NewerVersionIsRefusedWithoutTouchingFile`、`Ac16_CorruptedFileIsRefusedWithoutTouchingIt` 改为断言目录文件列表不变；新增 `Ac15_RefusedOpenLeavesNoFilesForUnusualPaths` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

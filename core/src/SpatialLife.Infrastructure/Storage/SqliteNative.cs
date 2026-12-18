@@ -54,9 +54,42 @@ namespace SpatialLife.Infrastructure.Storage
 
         public static SqliteDb Open(string path, bool readOnly, int busyTimeoutMs)
         {
-            SqliteNative.EnsureInitialized();
             int flags = readOnly ? raw.SQLITE_OPEN_READONLY : raw.SQLITE_OPEN_READWRITE | raw.SQLITE_OPEN_CREATE;
-            int rc = raw.sqlite3_open_v2(path, out var handle, flags, null);
+            return OpenWith(path, flags, busyTimeoutMs);
+        }
+
+        /// <summary>
+        /// Read-only open with <c>immutable=1</c>: SQLite creates no <c>-wal</c> / <c>-shm</c> and takes no locks.
+        /// Only valid while no <c>-wal</c> exists next to the file.
+        /// </summary>
+        public static SqliteDb OpenImmutable(string path, int busyTimeoutMs) =>
+            OpenWith(FileUri(path) + "?mode=ro&immutable=1", raw.SQLITE_OPEN_READONLY | raw.SQLITE_OPEN_URI, busyTimeoutMs);
+
+        /// <summary>
+        /// <c>file:</c> URI for an absolute path, percent-encoding everything but unreserved characters,
+        /// '/' and ':' (Windows drive letters), so spaces, '#' and '?' in paths are safe.
+        /// </summary>
+        internal static string FileUri(string path)
+        {
+            string full = System.IO.Path.GetFullPath(path).Replace('\\', '/');
+            if (!full.StartsWith("/", StringComparison.Ordinal)) full = "/" + full; // C:/x -> /C:/x
+            var sb = new System.Text.StringBuilder("file://");
+            foreach (byte b in System.Text.Encoding.UTF8.GetBytes(full))
+            {
+                char c = (char)b;
+                bool plain = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9')
+                    || c == '-' || c == '.' || c == '_' || c == '~' || c == '/' || c == ':';
+                if (plain) sb.Append(c);
+                else sb.Append('%').Append(b.ToString("X2", System.Globalization.CultureInfo.InvariantCulture));
+            }
+            return sb.ToString();
+        }
+
+        private static SqliteDb OpenWith(string filename, int flags, int busyTimeoutMs)
+        {
+            SqliteNative.EnsureInitialized();
+            string path = filename;
+            int rc = raw.sqlite3_open_v2(filename, out var handle, flags, null);
             if (rc != raw.SQLITE_OK)
             {
                 var error = SqliteNative.Error(rc, "open " + path, handle);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Security.Cryptography;
 using SpatialLife.Abstractions.Events;
 using SpatialLife.Abstractions.Ids;
@@ -111,6 +112,10 @@ public sealed class RawDb : IDisposable
 
 public static class Files
 {
+    /// <summary>Names of the files in a directory, sorted.</summary>
+    public static string[] List(string dir) =>
+        Directory.GetFiles(dir).Select(System.IO.Path.GetFileName).OrderBy(n => n, StringComparer.Ordinal).ToArray()!;
+
     public static string Sha256(string path)
     {
         using var s = File.OpenRead(path);

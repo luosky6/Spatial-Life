@@ -67,7 +67,10 @@ namespace SpatialLife.Infrastructure.Storage
 
         private void PreCheck(string path)
         {
-            using (var db = SqliteDb.Open(path, readOnly: true, _options.BusyTimeoutMs))
+            // Without a -wal, open immutable so a refused file gets no -wal / -shm next to it (review fix 2).
+            // With a -wal (e.g. after a kill), a normal read-only open is needed to see the committed frames.
+            bool hasWal = File.Exists(path + "-wal");
+            using (var db = hasWal ? SqliteDb.Open(path, readOnly: true, _options.BusyTimeoutMs) : SqliteDb.OpenImmutable(path, _options.BusyTimeoutMs))
             {
                 int version;
                 try
