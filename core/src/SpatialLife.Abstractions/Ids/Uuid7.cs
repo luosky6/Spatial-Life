@@ -43,9 +43,6 @@ namespace SpatialLife.Abstractions.Ids
         /// <summary>Timestamp field (first 48 bits), Unix milliseconds.</summary>
         public long UnixMs => (long)(_high >> 16);
 
-        /// <summary>The 12-bit <c>rand_a</c> field.</summary>
-        public int RandA => (int)(_high & 0xFFF);
-
         /// <summary>
         /// False only for <c>default(Uuid7)</c>; every value from <see cref="Create"/> or
         /// <see cref="TryParse"/> carries version 7 and variant <c>10</c>.
@@ -109,13 +106,6 @@ namespace SpatialLife.Abstractions.Ids
             if (!parsed.IsValid) return false;
             id = parsed;
             return true;
-        }
-
-        /// <summary>Parse or throw <see cref="FormatException"/>.</summary>
-        public static Uuid7 Parse(string text)
-        {
-            if (!TryParse(text, out var id)) throw new FormatException("not a lowercase UUIDv7: " + text);
-            return id;
         }
 
         public int CompareTo(Uuid7 other)

@@ -302,6 +302,21 @@ public abstract class StorageContract : IDisposable
         Assert.Equal(new byte[] { 43 }, s.Snapshots.LoadLatest("life", "branch-a")!.Payload);
     }
 
+    // Review fix 12: callers mutating their byte arrays cannot change stored snapshots.
+    [Fact]
+    public void SnapshotPayloadIsNotSharedWithCaller()
+    {
+        using var s = Factory.Open();
+        var bytes = new byte[] { 1, 2, 3 };
+        s.Snapshots.Save(new Snapshot(Ids.NewId(), "life", 1, 0, new HlcTimestamp(1, 0), bytes));
+        bytes[0] = 99;
+        var loaded = s.Snapshots.LoadLatest("life")!;
+        Assert.Equal(new byte[] { 1, 2, 3 }, loaded.Payload);
+        loaded.Payload[1] = 99;
+        s.Snapshots.LoadAll("life")[0].Payload[2] = 99;
+        Assert.Equal(new byte[] { 1, 2, 3 }, s.Snapshots.LoadLatest("life")!.Payload);
+    }
+
     // Review fix 4: a snapshot needs a valid UUIDv7 id.
     [Fact]
     public void SnapshotWithInvalidIdIsRejected()

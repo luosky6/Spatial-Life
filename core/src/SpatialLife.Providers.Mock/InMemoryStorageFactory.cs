@@ -143,9 +143,7 @@ namespace SpatialLife.Providers.Mock
             lock (_gate)
             {
                 if (_snapshots.Any(s => s.Id == snapshot.Id)) throw new StorageException("snapshot id " + snapshot.Id + " already exists");
-                var copy = new Snapshot(snapshot.Id, snapshot.Component, snapshot.SchemaVersion, snapshot.AtSeq, snapshot.Hlc,
-                    (byte[])snapshot.Payload.Clone(), snapshot.LeaseEpoch, snapshot.BranchId);
-                _snapshots.Add(copy);
+                _snapshots.Add(Copy(snapshot));
                 var same = _snapshots.Where(s => Matches(s, snapshot.Component, snapshot.BranchId)).ToList();
                 for (int i = 0; i < same.Count - _snapshotsKept; i++) _snapshots.Remove(same[i]);
             }
@@ -155,9 +153,13 @@ namespace SpatialLife.Providers.Mock
         {
             lock (_gate)
             {
-                return _snapshots.Where(s => Matches(s, component, branchId)).Reverse().ToArray();
+                // Copies, so callers cannot change stored bytes (review fix 12).
+                return _snapshots.Where(s => Matches(s, component, branchId)).Reverse().Select(Copy).ToArray();
             }
         }
+
+        private static Snapshot Copy(Snapshot s) =>
+            new Snapshot(s.Id, s.Component, s.SchemaVersion, s.AtSeq, s.Hlc, (byte[])s.Payload.Clone(), s.LeaseEpoch, s.BranchId);
 
         private static bool Matches(Snapshot s, string component, string? branchId) =>
             string.Equals(s.Component, component, StringComparison.Ordinal) && string.Equals(s.BranchId, branchId, StringComparison.Ordinal);

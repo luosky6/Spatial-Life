@@ -57,6 +57,7 @@
 | 2026-12-18 | S01 审查修复 9 | AC-13 逐条断言：每条事件 payload 的 index == seq - 1，且 seq 连续；`Workloads.ReadField` 公开供测试读取 payload 字段 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 加强断言，对正确实现应为绿（已通过）；`Ac13_KilledDuringAppendKeepsWholeCommittedBatches` |
 | 2026-12-18 | S01 审查修复 10 | `scripts/check_envelopes.py` 按其他脚本写法 reconfigure stdout / stderr 为 UTF-8（脚本无 subprocess，文件读取已指定 utf-8） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `PYTHONIOENCODING=cp1252` 下运行正常；Windows 实机未验证 |
 | 2026-12-18 | S01 审查修复 11 | 强杀测试启动子进程时优先用环境变量 `DOTNET_HOST_PATH`（dotnet test 会设置），取不到再回退到 PATH 中的 `dotnet` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `Ac13`、`Ac14` 通过（见本提交的 make verify） |
+| 2026-12-18 | S01 审查修复 12 | 从 Abstractions 删除没有调用方的 `Uuid7.RandA`、`Uuid7.Parse`；Mock 快照在保存和读取时都做防御性拷贝 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：Mock 失败，SQLite 通过）：`SnapshotPayloadIsNotSharedWithCaller` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
