@@ -3,7 +3,7 @@
 > 状态：已实现 · 更新：2026-12-18 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：T01～T11 完成；协调者审查的 3 条必须修、8 条建议修和 type 正则顺手项已全部修完（2026-12-18，分支 `claude/s01-impl-006891`，已合入 main d957864，未推送）。AC-01～AC-16 由 `SpatialLife.Infrastructure.Tests` 140 项覆盖全绿（约 23 s），AC-17 由 `make verify` 覆盖；待协调者复验。
+- 进度：T01～T11 完成；协调者审查的 3 条必须修、8 条建议修和 type 正则顺手项已全部修完（2026-12-18，分支 `claude/s01-impl-006891`，已合入 main d957864 并推送）。AC-01～AC-16 由 `SpatialLife.Infrastructure.Tests` 140 项覆盖全绿（约 23 s），AC-17 由 `make verify` 覆盖；协调者已复验通过（2026-12-18，bb8800c）。
 - 已定决定：S01-Q1～Q8 全部按推荐（spec §9）；审查修复 1（payload 规范化）与 8（HLC 下限计入快照）见“计划外改动”。
 - 性能基线（WD SN580 NVMe / btrfs，Release，1 万条，各 3 次）：审查前、机器空闲时 `full` 批 100 写 205～228 ms、批 1000 写 108～110 ms，`normal` 批 100 写 98～103 ms、批 1000 写 86～87 ms，顺序读 20～25 ms。审查修复后与修复前在同一负载下（load≈3～4）对比：写入多 25～50 ms（+15～25%，来自 payload 规范化与 `events_no_replace` 触发器），读取不变（约 27～35 ms）。复现：`dotnet …StorageKillHarness.dll bench <db> 10000 <批> [full|normal]`（不要放在 tmpfs 上）。
 - 与 plan 草案的偏差（待协调者审核签名）：Abstractions 新增 `ISnapshotStore.LoadAll`、`IStorage.MaxHlc`、`EnvelopeValidator.IsJsonObject`、`CanonicalJson`、`EventEnvelope.WithCanonicalPayload`、`StorageIOException`、`Uuid7.Create/IsValid/ToByteArray`；SQLitePCLRaw 用 2.1.14（2.1.11 有高危漏洞 GHSA-2m69-gcr7-jv3q）。

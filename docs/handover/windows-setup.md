@@ -1,6 +1,6 @@
 # Windows 开发环境与迁移指南
 
-> 状态：生效 · 更新：2026-12-18 · 关联：[user-preferences.md](user-preferences.md)、[main-session.md](main-session.md)、DT-001
+> 状态：生效 · 更新：2026-12-18 · 关联：[user-preferences.md](user-preferences.md)、[main-session.md](main-session.md)、[machines.md](machines.md)、DT-001
 
 从 2026-12-18 起，项目全部在 Windows 上开发，Linux 端不再使用。GitHub 仓库 `luosky6/Spatial-Life` 是唯一的数据来源：Linux 上的工作都已推送，Windows 上 clone 后即可接手。
 
@@ -99,6 +99,20 @@ make coord
 - 会话 worktree 在 `.claude/worktrees/` 下，文档检查已跳过它们。
 - 执行会话的 brief 写得越具体越省钱：只给文件和节号，不让它“先读一遍 docs”。
 - 已发布的存档 schema 不能改，只能新增迁移；存储相关改动合并前必须审查。
+- Unity Hub 4.x 是 MSIX 包，会自动升级，并且不再支持 `"Unity Hub.exe" -- --headless` 命令；命令行安装编辑器要用独立的 Unity CLI。正在用命令行安装时，打开 Hub 界面会触发它升级，安装就会中断。
+- LTSC 版 Windows 没有 winget；手动安装 winget 后，系统会重新启用 Store 的 python 别名，要回到 §1 的设置里再关一次。
+
+## 5.1 第二台机器（台式机）的初始化与接入
+
+两台机器的分工见 [machines.md](machines.md)：笔记本 `nb` 做 core、文档和协调，台式机 `pc` 做 Unity 和真机。台式机按 §1～§3 装好工具、clone 并通过 `make verify` 后，用 Claude Code 打开仓库目录，把下面这段发给它（**不要**让它执行 `/takeover`，协调者在笔记本上）：
+
+```text
+你是 SpatialLife 台式机（pc）上的执行会话，协调者在笔记本上。
+1. 按 docs/handover/windows-setup.md 检查初始化（钩子、git-lfs、提交身份、longpaths、autocrlf），缺的工具列给我。
+2. 把本机主机名、CPU、内存、显卡型号补进 docs/handover/machines.md §1 的 pc 行。
+3. git fetch 后读 docs/handover/main-session.md 的“进行中的工作项”表，列出机器为 pc 的行，等我指定接哪一项。
+会话名用 pc- 前缀；收尾时推送自己的工作分支，不合并、不推送 main。
+```
 
 ## 6. 迁移时留在 Linux 上、不会带过来的东西
 

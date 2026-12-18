@@ -4,6 +4,7 @@
 |---|---|
 | 项目范围、架构基线、决策记录 | [PROJECT_SPEC.md](PROJECT_SPEC.md) |
 | 当前阶段要做什么 | [spikes/m0-plan.md](spikes/m0-plan.md)、[handover/main-session.md](handover/main-session.md) |
+| 两台开发机的分工、当前协调者 | [handover/machines.md](handover/machines.md) |
 | 模块边界与依赖方向 | [architecture/modules.md](architecture/modules.md) |
 | 配置与密钥 | [architecture/configuration.md](architecture/configuration.md) |
 | 多 Agent 协作（通信、留档、交接） | [architecture/agent-collaboration.md](architecture/agent-collaboration.md) |
