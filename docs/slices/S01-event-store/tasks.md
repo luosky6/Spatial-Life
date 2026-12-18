@@ -1,15 +1,16 @@
 # S01 事件与存储基础 — 任务（tasks）
 
-> 状态：已冻结 · 更新：2026-12-17 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
+> 状态：已冻结 · 更新：2026-12-18 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：spec / plan 已冻结（2026-12-17），可以开始实现；未写任何代码。
-- 已定决定：S01-Q1～Q8 全部按推荐（spec §9）：SQLitePCLRaw、Newtonsoft.Json、样例 + Python 校验、配置初稿值（`integrity_check_on_open` 取值用 `disabled` 而非 `off`）、损坏即拒绝打开、备份归 S12、建档生成节点 ID、同步接口。
+- 进度：T01～T11 全部完成（2026-12-18，分支 `claude/s01-impl-006891`，未合并）；AC-01～AC-16 由 `SpatialLife.Infrastructure.Tests` 102 项覆盖并全绿（约 20 s），AC-17 由 `make verify` 覆盖；待协调者验收。
+- 已定决定：S01-Q1～Q8 全部按推荐（spec §9）。
 - 性能基线（开发机：WD SN580 NVMe / btrfs，Release，1 万条，各 3 次）：`full` 批 100 写 205～228 ms、批 1000 写 108～110 ms；`normal` 批 100 写 98～103 ms、批 1000 写 86～87 ms；顺序读（每页 1000）20～25 ms。复现：`dotnet …StorageKillHarness.dll bench <db> 10000 <批> [full|normal]`（不要放在 tmpfs 上）。
-- 踩过的坑：`netstandard2.1` 不自带 `System.Text.Json`，JSON 库也是新依赖（S01-Q2）。
+- 与 plan 草案的偏差（待协调者审核签名）：新增 `ISnapshotStore.LoadAll`（AC-12 的保留份数要能对 Mock 检验）、`EnvelopeValidator.IsJsonObject`、`Uuid7.Create/Parse/IsValid/RandA/ToByteArray`；SQLitePCLRaw 用 2.1.14（2.1.11 有高危漏洞 GHSA-2m69-gcr7-jv3q）。
+- 踩过的坑：`/tmp` 是 tmpfs，fsync 无代价，基准不能在那里跑；整库强杀 20 轮共用一库会涨到 80 万条，AC-13 改为每轮新文件。
 - 未提交改动：无。
-- 阻塞：无。依赖、`scripts/`、`Makefile`、配置默认值的改动已获批准，按 plan 执行；Quest 上的原生库加载留给 SP10（Q-005）。
-- 待真机：无（Quest IL2CPP 验证归 SP10）。
+- 阻塞：无。建议协调者补 ADR-0003（SQLite 绑定）。
+- 待真机：Quest IL2CPP 加载、写入 / 查询、强杀 20 次归 SP10，步骤见 [sp10-handoff.md](sp10-handoff.md)。
 
 ## 任务清单
 按执行顺序排列，完成一项立即勾选。spec 冻结前不开始 T01 之后的任何任务。
@@ -24,7 +25,7 @@
 - [x] S01-T08 依赖登记：`Directory.Packages.props`、`THIRD_PARTY.md`、asmdef 预编译引用；建议协调者补 ADR-0003（SQLite 绑定）—— 角色：主 Agent · 前置：S01-Q1、S01-Q2 获批
 - [x] S01-T09 性能基线：开发机上 1 万条事件写入 / 读取耗时，记入状态卡（不作为 AC）—— 角色：core-dev
 - [x] S01-T10 交给 SP10：写明在 Unity 中引用 `core/src`、运行写入 / 查询 / 强杀测试的步骤 —— 角色：core-dev · 关联：SP10
-- [ ] S01-T11 文档：CHANGELOG、状态卡、`make verify` 全绿 —— 角色：doc-keeper · 关联：S01-AC-17
+- [x] S01-T11 文档：CHANGELOG、状态卡、`make verify` 全绿 —— 角色：doc-keeper · 关联：S01-AC-17
 
 ## 执行记录
 每个任务、每份回执一行，只追加不修改；harness 与模型必填（agent-collaboration.md §6，提交钩子与 CI 会检查）。
@@ -43,6 +44,7 @@
 | 2026-12-18 | S01-T07 | 实现 `SqliteStorageFactory`：只读预检（头部 / 版本 / quick_check 或 integrity_check，一次写都不做）、WAL + synchronous 配置、事务内建表 v1 + 节点 ID 或按序迁移、事件表触发器、批次事务、快照同事务保留；两个测试项目加入 slnx，`make verify` 接入 `check_envelopes.py --generated` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | AC-08～AC-16 转绿；Infrastructure.Tests 102 项全绿约 20 s；AC-13 改为每轮新文件（见计划外改动） |
 | 2026-12-18 | S01-T09 | 开发机性能基线：1 万条事件分批写入 / 顺序读取，`full` 与 `normal`、批 100 与 1000 各 3 次，写进状态卡 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用 StorageKillHarness `bench` 模式；/tmp 是 tmpfs，fsync 无代价，数据改在 NVMe 上重测 |
 | 2026-12-18 | S01-T10 | 交给 SP10 的运行说明 `sp10-handoff.md`（Unity 引用 core、托管 / 原生库放置、Quest 上写入 / 查询 / 强杀 20 次的步骤与判定）；harness README | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 原生库放置与 manifest 引用留给 SP10 |
+| 2026-12-18 | S01-T11 | CHANGELOG、状态卡；`make verify` 全绿（文档、配置、信封样例、core 构建与 124 项测试、C# 生成信封校验） | doc-keeper | claude-code | claude-opus-5-5 | 完成 · 本提交 | spec 状态保持“已冻结” |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
