@@ -2,6 +2,8 @@
 runtime:
   observability:
     log_level: debug
+  secrets:
+    store: env
 providers:
   llm:
     default: mock
