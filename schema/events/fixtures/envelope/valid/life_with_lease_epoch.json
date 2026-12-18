@@ -1,0 +1,17 @@
+{
+  "id": "01936f3c-7a10-7c3f-8a4b-1f2e3d4c5b6b",
+  "type": "life.need_changed",
+  "schema_version": 1,
+  "hlc": {
+    "wall_ms": 1734500000000,
+    "counter": 0
+  },
+  "node": "01936f3c-7000-7000-8000-000000000001",
+  "source": "simulated",
+  "domain": "life",
+  "payload": {
+    "need": "rest",
+    "delta": -0.25
+  },
+  "lease_epoch": 3
+}

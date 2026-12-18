@@ -6,4 +6,11 @@
   <ItemGroup>
     <ProjectReference Include="../SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Unity side: same DLLs via precompiledReferences in the asmdef; native e_sqlite3 placement is SP10's job. -->
+    <PackageReference Include="SQLitePCLRaw.core" />
+    <PackageReference Include="SQLitePCLRaw.provider.e_sqlite3" />
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" />
+    <PackageReference Include="Newtonsoft.Json" />
+  </ItemGroup>
 </Project>

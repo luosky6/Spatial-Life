@@ -15,6 +15,12 @@ runtime:
     database_file: spatiallife.db
     snapshot_interval_s: 300
     backups_kept: 5
+    sqlite_synchronous: full     # full | normal. Draft (S01-Q4), revisit after SP10
+    busy_timeout_ms: 5000        # Wait this long for a locked store, then fail. Draft (S01-Q4)
+    integrity_check_on_open: quick  # disabled | quick | full. Draft (S01-Q4)
+    snapshots_kept: 3            # Snapshots retained per component. Draft (S01-Q4)
+  clock:
+    hlc_max_drift_ms: 60000      # Reject remote HLC this far ahead of local time. Draft (S01-Q4)
   scheduler:
     background_task_timeout_s: 30
     max_concurrent_background: 2

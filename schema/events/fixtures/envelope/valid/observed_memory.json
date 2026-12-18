@@ -1,0 +1,15 @@
+{
+  "id": "01936f3c-7a14-7002-8000-000000000002",
+  "type": "memory.fact_recorded",
+  "schema_version": 1,
+  "hlc": {
+    "wall_ms": 1734500000000,
+    "counter": 0
+  },
+  "node": "01936f3c-7000-7000-8000-000000000001",
+  "source": "observed",
+  "domain": "memory",
+  "payload": {
+    "fact": "likes tea"
+  }
+}

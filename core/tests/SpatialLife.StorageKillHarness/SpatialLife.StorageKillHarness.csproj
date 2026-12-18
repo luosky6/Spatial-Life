@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Child process for the S01 kill tests (AC-13, AC-14) and the storage benchmark. Not shipped; runbook: README.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <RootNamespace>SpatialLife.StorageKillHarness</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+    <ProjectReference Include="../../src/SpatialLife.Infrastructure/SpatialLife.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>

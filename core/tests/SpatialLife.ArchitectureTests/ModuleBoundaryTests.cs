@@ -56,6 +56,17 @@ public class ModuleBoundaryTests
         Assert.True(asm.RootElement.GetProperty("noEngineReferences").GetBoolean(), $"{module}.asmdef must set noEngineReferences");
     }
 
+    // S01-AC-17: the shared contracts stay free of third-party packages.
+    [Fact]
+    public void AbstractionsHasNoPackageReferences()
+    {
+        var module = "SpatialLife.Abstractions";
+        var csproj = XDocument.Load(Path.Combine(SrcDir, module, module + ".csproj"));
+        Assert.Empty(csproj.Descendants("PackageReference"));
+        using var asm = JsonDocument.Parse(File.ReadAllText(Path.Combine(SrcDir, module, module + ".asmdef")));
+        Assert.Empty(asm.RootElement.GetProperty("precompiledReferences").EnumerateArray());
+    }
+
     [Fact]
     public void CoreSourcesDoNotUseUnityEngine()
     {

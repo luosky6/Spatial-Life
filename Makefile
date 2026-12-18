@@ -6,7 +6,7 @@ CORE := core/SpatialLife.Core.slnx
 PY := $(shell for p in python3 python py; do $$p -c "import sys" >/dev/null 2>&1 && { echo $$p; break; }; done)
 export PYTHONUTF8 := 1
 
-.PHONY: help setup lint-docs check-config check-commits core-build core-test verify coord
+.PHONY: help setup lint-docs check-config check-envelopes check-commits core-build core-test verify coord
 
 help: ## List commands
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-15s %s\n", $$1, $$2}'
@@ -21,6 +21,9 @@ lint-docs: ## Check doc headers, names and relative links
 
 check-config: ## Validate config profiles and content packs against schema/
 	uv run -q scripts/check_config.py
+
+check-envelopes: ## Validate event-envelope fixtures against schema/events/
+	uv run -q scripts/check_envelopes.py
 
 RANGE = $$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD)..HEAD
 
@@ -37,5 +40,5 @@ core-build: ## Build the C# core
 core-test: ## Run core tests (includes module boundary checks)
 	dotnet test $(CORE)
 
-verify: lint-docs check-config ## Everything required before committing
-	@if command -v dotnet >/dev/null; then $(MAKE) --no-print-directory core-test; else echo "SKIP core-test: .NET SDK not installed"; fi
+verify: lint-docs check-config check-envelopes ## Everything required before committing
+	@if command -v dotnet >/dev/null; then $(MAKE) --no-print-directory core-test && uv run -q scripts/check_envelopes.py --generated core/artifacts/envelope-samples; else echo "SKIP core-test: .NET SDK not installed"; fi
