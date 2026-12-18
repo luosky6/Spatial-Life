@@ -183,6 +183,31 @@ public class SqliteStoreTests : IDisposable
         Assert.Equal(filesBefore, Files.List(_dir.Path)); // no -wal / -shm left behind (review fix 2)
     }
 
+    // S01-AC-16 / review fix 6: an empty main file with a non-empty -wal is damage, not a new store.
+    [Fact]
+    public void Ac16_EmptyMainFileWithWalIsRefused()
+    {
+        File.WriteAllBytes(_db, Array.Empty<byte>());
+        var wal = new byte[8192];
+        new Random(6).NextBytes(wal);
+        File.WriteAllBytes(_db + "-wal", wal);
+        var filesBefore = Files.List(_dir.Path);
+        var walBefore = Files.Sha256(_db + "-wal");
+        Assert.Throws<StorageCorruptedException>(() => Factory().Open());
+        Assert.Equal(0, new FileInfo(_db).Length);
+        Assert.Equal(walBefore, Files.Sha256(_db + "-wal"));
+        Assert.Equal(filesBefore, Files.List(_dir.Path));
+    }
+
+    // An empty main file without a -wal is still a new store.
+    [Fact]
+    public void EmptyMainFileWithoutWalBecomesNewStore()
+    {
+        File.WriteAllBytes(_db, Array.Empty<byte>());
+        using var s = Factory().Open();
+        Assert.Equal(1, s.Info.SchemaVersion);
+    }
+
     // Review fix 5: an unreadable file is an I/O error, not corruption. (Unix permissions; skipped on Windows.)
     [Fact]
     public void UnreadableFileIsAnIoErrorNotCorruption()

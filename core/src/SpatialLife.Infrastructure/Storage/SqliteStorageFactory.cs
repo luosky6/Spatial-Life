@@ -46,7 +46,12 @@ namespace SpatialLife.Infrastructure.Storage
         public IStorage Open()
         {
             string path = _options.DatabasePath;
-            if (File.Exists(path) && new FileInfo(path).Length > 0) PreCheck(path);
+            if (File.Exists(path))
+            {
+                if (new FileInfo(path).Length > 0) PreCheck(path);
+                else if (File.Exists(path + "-wal") && new FileInfo(path + "-wal").Length > 0)
+                    throw new StorageCorruptedException("store file is empty but its -wal is not: " + path); // review fix 6
+            }
 
             var db = SqliteDb.Open(path, readOnly: false, _options.BusyTimeoutMs);
             try

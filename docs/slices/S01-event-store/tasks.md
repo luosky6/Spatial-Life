@@ -50,6 +50,7 @@
 | 2026-12-18 | S01 审查修复 3 | schema v1（未发布，直接改）新增 `events_no_replace` BEFORE INSERT 触发器：seq 或 id 已存在即 RAISE(ABORT)，堵住 INSERT OR REPLACE / REPLACE / UPDATE OR REPLACE 绕过只追加 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：REPLACE 成功）：`Ac11_DirectUpdateAndDeleteOnEventsFail` 增加 4 条 REPLACE 用例 |
 | 2026-12-18 | S01 审查修复 4 | `Snapshot` 构造时校验 `Id.IsValid`，非法抛 `ArgumentException`（构造器共用，Mock 与 SQLite 一致） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`SnapshotWithInvalidIdIsRejected`（Mock、SQLite full、SQLite normal） |
 | 2026-12-18 | S01 审查修复 5 | PreCheck 不再把所有错误包装成损坏：只有 SQLITE_CORRUPT / SQLITE_NOTADB 映射为 `StorageCorruptedException`；Abstractions 新增 `StorageIOException`，IOERR / CANTOPEN / PERM / READONLY / FULL / AUTH 映射为它，BUSY / LOCKED 仍为 `StorageBusyException` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：抛出的是通用 StorageException）：`UnreadableFileIsAnIoErrorNotCorruption`（Unix 权限 000；Windows 与 root 下跳过） |
+| 2026-12-18 | S01 审查修复 6 | 主文件 0 字节但旁边有非空 -wal 时按损坏拒绝打开（`StorageCorruptedException`，不动任何文件），不再静默新建空存档；0 字节且无 -wal 仍视为新存档 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`Ac16_EmptyMainFileWithWalIsRefused`；另加 `EmptyMainFileWithoutWalBecomesNewStore` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
