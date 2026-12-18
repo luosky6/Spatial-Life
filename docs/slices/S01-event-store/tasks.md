@@ -19,7 +19,7 @@
 - [x] S01-T04 信封样例与 schema 校验：`schema/events/fixtures/envelope/{valid,invalid}/` 及校验接入 `make verify` —— 角色：主 Agent（脚本）+ core-dev（样例） · 关联：S01-AC-06、AC-07 · 前置：S01-Q3
 - [x] S01-T05 AC 测试（预期红）：新建 `SpatialLife.Infrastructure.Tests` 与 `SpatialLife.StorageKillHarness`，覆盖 AC-01～AC-16；存储契约测试对 Mock 与 SQLite 参数化 —— 角色：test-author · 关联：S01-AC-01～AC-16
 - [x] S01-T06 实现：`SystemClock`、`Uuid7Generator`、`HybridLogicalClock`、`JsonEventSerializer` —— 完成标准：AC-01～AC-07 转绿 · 角色：core-dev · 前置：S01-Q2
-- [ ] S01-T07 实现：`SqliteStorageFactory`（事件日志、快照、触发器、存档版本与迁移、打开时检查）—— 完成标准：AC-08～AC-16 转绿 · 角色：core-dev · 前置：S01-Q1、S01-Q4
+- [x] S01-T07 实现：`SqliteStorageFactory`（事件日志、快照、触发器、存档版本与迁移、打开时检查）—— 完成标准：AC-08～AC-16 转绿 · 角色：core-dev · 前置：S01-Q1、S01-Q4
 - [x] S01-T08 依赖登记：`Directory.Packages.props`、`THIRD_PARTY.md`、asmdef 预编译引用；建议协调者补 ADR-0003（SQLite 绑定）—— 角色：主 Agent · 前置：S01-Q1、S01-Q2 获批
 - [ ] S01-T09 性能基线：开发机上 1 万条事件写入 / 读取耗时，记入状态卡（不作为 AC）—— 角色：core-dev
 - [ ] S01-T10 交给 SP10：写明在 Unity 中引用 `core/src`、运行写入 / 查询 / 强杀测试的步骤 —— 角色：core-dev · 关联：SP10
@@ -39,6 +39,9 @@
 | 2026-12-18 | S01-T08 | 依赖登记：`Directory.Packages.props`（SQLitePCLRaw.core / provider.e_sqlite3 / lib.e_sqlite3 2.1.14，Newtonsoft.Json 13.0.3）、`THIRD_PARTY.md`、Infrastructure csproj 包引用与 asmdef `precompiledReferences` | 主 Agent | claude-code | claude-opus-5-5 | 完成 · 本提交 | 提前到实现前（plan §3）；2.1.11 有已知高危漏洞 GHSA-2m69-gcr7-jv3q（NU1903），改用 2.1.14；ADR-0003 留给协调者 |
 | 2026-12-18 | S01-T05 | 新建 `SpatialLife.Infrastructure.Tests`（AC-01～AC-16；存储契约测试对 Mock、SQLite full、SQLite normal 参数化）与 `SpatialLife.StorageKillHarness`（append / snapshot / bench）；Infrastructure 公开 API 先放 `NotImplementedException` 桩 | test-author | claude-code | claude-opus-5-5 | 完成 · 本提交 | 预期红：直接运行该项目 77 失败 / 25 通过（Mock 契约已绿）；两个新项目在 T07 实现转绿后再加入 slnx，保证每个提交 `make verify` 全绿 |
 | 2026-12-18 | S01-T06 | 实现 `Uuid7Generator`（12 位单调计数、溢出借下一毫秒、回拨沿用上次毫秒）、`HybridLogicalClock`（计数溢出推进 wall_ms、超前超过上限拒绝）、`JsonEventSerializer`（Newtonsoft reader/writer + JObject，无反射序列化）；`SystemClock` 已在 T05 落地 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | AC-01～AC-07 转绿（54 项）；C# 生成的 60 个信封通过 `check_envelopes.py --generated`；SQLite 部分仍为桩，测试项目暂未进 slnx |
+| 2026-12-18 | S01-T07 | 实现 `SqliteStorageFactory`：只读预检（头部 / 版本 / quick_check 或 integrity_check，一次写都不做）、WAL + synchronous 配置、事务内建表 v1 + 节点 ID 或按序迁移、事件表触发器、批次事务、快照同事务保留；两个测试项目加入 slnx，`make verify` 接入 `check_envelopes.py --generated` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | AC-08～AC-16 转绿；Infrastructure.Tests 102 项全绿约 20 s；AC-13 改为每轮新文件（见计划外改动） |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
+
+- 2026-12-18 · AC-13 强杀测试原先 20 轮共用一个库，库涨到约 80 万条后每轮全量复核使测试耗时约 50 s；改为每轮新文件（约 1 s/轮）。重开已有存档的路径由 AC-14（共用一个逐轮增长的库）覆盖。

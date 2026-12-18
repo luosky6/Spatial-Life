@@ -39,11 +39,12 @@ public class KillTests : IDisposable
     public void Ac13_KilledDuringAppendKeepsWholeCommittedBatches(int iterations)
     {
         iterations = Iterations(iterations);
-        var db = _dir.File("append.db");
         var rng = new Random(13);
-        long previousCount = 0;
+        long committedRounds = 0;
         for (int i = 0; i < iterations; i++)
         {
+            // A fresh file per round keeps the full re-check cheap; AC-14 covers reopening a growing store.
+            var db = _dir.File($"append-{i}.db");
             long reported = RunAndKill(rng, "append", db, BatchSize.ToString(CultureInfo.InvariantCulture), out var lastLine);
             AssertIntegrity(db);
             using var s = Open(db);
@@ -51,12 +52,11 @@ public class KillTests : IDisposable
             _out.WriteLine($"#{i}: reported {reported}, stored {count} ({lastLine})");
             Assert.Equal(0, count % BatchSize);
             Assert.True(count >= reported, $"stored {count} < reported committed {reported}");
-            Assert.True(count >= previousCount);
             Assert.Equal(count, s.Events.LastSeq);
             Assert.Equal(Workloads.Replay(s.Events, 0, 0), ExpectedSum(count));
-            previousCount = count;
+            if (count > 0) committedRounds++;
         }
-        Assert.True(previousCount > 0, "the child never committed anything; raise the kill delay");
+        Assert.True(committedRounds > 0, "the child never committed anything; raise the kill delay");
     }
 
     // S01-AC-14

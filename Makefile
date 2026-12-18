@@ -38,4 +38,4 @@ core-test: ## Run core tests (includes module boundary checks)
 	dotnet test $(CORE)
 
 verify: lint-docs check-config check-envelopes ## Everything required before committing
-	@if command -v dotnet >/dev/null; then $(MAKE) --no-print-directory core-test; else echo "SKIP core-test: .NET SDK not installed"; fi
+	@if command -v dotnet >/dev/null; then $(MAKE) --no-print-directory core-test && uv run -q scripts/check_envelopes.py --generated core/artifacts/envelope-samples; else echo "SKIP core-test: .NET SDK not installed"; fi
