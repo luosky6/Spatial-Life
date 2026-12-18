@@ -6,6 +6,7 @@ using SpatialLife.Abstractions.Events;
 using SpatialLife.Abstractions.Ids;
 using SpatialLife.Abstractions.Storage;
 using SpatialLife.Abstractions.Time;
+using SpatialLife.Infrastructure.Events;
 using SpatialLife.Infrastructure.Storage;
 using SpatialLife.Infrastructure.Time;
 using SpatialLife.Providers.Mock;
@@ -126,6 +127,33 @@ public abstract class StorageContract : IDisposable
         var twin = Envelopes.With(other, payload: "{\"n\":-1}");
         Assert.Throws<EventIdConflictException>(() => s.Events.Append(new[] { other, twin }));
         Assert.Equal(2, s.Events.LastSeq);
+    }
+
+    // S01-AC-09 (review fix 1): payloads are canonicalized before storing and comparing, so the same
+    // event rebuilt with other whitespace or escapes, or after a Serialize -> Deserialize round trip, is a duplicate.
+    [Theory]
+    [InlineData("{ \"a\" : 1.10 , \"b\":1e2, \"c\": 3.14159265358979323846264338327950288419716939937510, \"s\": \"caf\\u00e9 \\\"q\\\" \\/\" , \"l\": [ 1 , -0.5E-3 , null ] }",
+                "{\"a\":1.10,\"b\":1e2,\"c\":3.14159265358979323846264338327950288419716939937510,\"s\":\"café \\\"q\\\" /\",\"l\":[1,-0.5E-3,null]}")]
+    [InlineData("{\"t\":\"\\t\\u0001\\ud83d\\ude00\"}", "{ \"t\" : \"\\u0009\\u0001😀\" }")]
+    public void Ac09_SemanticallyEqualPayloadIsDuplicate(string payload, string sameContentOtherSpelling)
+    {
+        long wall = Clock.UtcNowMs;
+        using var s = Factory.Open();
+        var e = Envelopes.With(Envelopes.Batch(Ids, ref wall, 1)[0], payload: payload);
+        Assert.Equal(new[] { AppendOutcome.Appended }, s.Events.Append(new[] { e }).Outcomes);
+        var stored = s.Events.Find(e.Id)!.Envelope.PayloadJson;
+        Assert.Equal(CanonicalJson.Canonicalize(payload), stored);
+        Assert.Equal(stored, CanonicalJson.Canonicalize(stored));
+
+        var serializer = new JsonEventSerializer();
+        var roundTripped = serializer.Deserialize(serializer.Serialize(e));
+        Assert.Equal(stored, roundTripped.PayloadJson);
+        var outcomes = s.Events.Append(new[] { roundTripped, Envelopes.With(e, payload: sameContentOtherSpelling), e }).Outcomes;
+        Assert.Equal(new[] { AppendOutcome.Duplicate, AppendOutcome.Duplicate, AppendOutcome.Duplicate }, outcomes);
+        Assert.Equal(1, s.Events.LastSeq);
+
+        Assert.Throws<EventIdConflictException>(() => s.Events.Append(new[] { Envelopes.With(e, payload: "{\"a\":1.1}") }));
+        Assert.Equal(1, s.Events.LastSeq);
     }
 
     // S01-AC-10

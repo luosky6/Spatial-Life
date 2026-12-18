@@ -70,7 +70,7 @@ namespace SpatialLife.Infrastructure.Events
                     w.WriteValue(envelope.CorrelationId);
                 }
                 w.WritePropertyName("payload");
-                w.WriteRawValue(envelope.PayloadJson);
+                w.WriteRawValue(CanonicalJson.Canonicalize(envelope.PayloadJson));
                 w.WriteEndObject();
             }
             return sw.ToString();
@@ -79,6 +79,15 @@ namespace SpatialLife.Infrastructure.Events
         public EventEnvelope Deserialize(string json)
         {
             if (json == null) throw new ArgumentNullException(nameof(json));
+            string canonicalDocument;
+            try
+            {
+                canonicalDocument = CanonicalJson.Canonicalize(json);
+            }
+            catch (FormatException e)
+            {
+                throw new EnvelopeFormatException("not strict JSON", e);
+            }
             JObject root;
             try
             {
@@ -110,7 +119,9 @@ namespace SpatialLife.Infrastructure.Events
                     if (p.Name != "wall_ms" && p.Name != "counter") throw new EnvelopeFormatException("hlc: unknown field '" + p.Name + "'");
                 }
                 var hlc = new HlcTimestamp(RequiredInteger(hlcToken, "wall_ms", 0, long.MaxValue), (int)RequiredInteger(hlcToken, "counter", 0, int.MaxValue));
-                var payload = Required(root, "payload") as JObject ?? throw new EnvelopeFormatException("payload: must be an object");
+                if (!(Required(root, "payload") is JObject)) throw new EnvelopeFormatException("payload: must be an object");
+                // Take the payload's own text (numbers verbatim) rather than re-serializing the JObject (review fix 1).
+                string payload = TopLevelMember(canonicalDocument, "payload");
                 return new EventEnvelope(
                     id,
                     RequiredString(root, "type"),
@@ -119,7 +130,7 @@ namespace SpatialLife.Infrastructure.Events
                     RequiredString(root, "node"),
                     ParseSource(RequiredString(root, "source")),
                     ParseDomain(RequiredString(root, "domain")),
-                    payload.ToString(Formatting.None),
+                    payload,
                     root.ContainsKey("lease_epoch") ? RequiredInteger(root, "lease_epoch", long.MinValue, long.MaxValue) : (long?)null,
                     root.ContainsKey("branch_id") ? RequiredString(root, "branch_id") : null,
                     root.ContainsKey("correlation_id") ? RequiredString(root, "correlation_id") : null);
@@ -182,6 +193,64 @@ namespace SpatialLife.Infrastructure.Events
                 case "system": return StateDomain.System;
                 default: throw new EnvelopeFormatException("domain: unknown value '" + wire + "'");
             }
+        }
+
+        /// <summary>
+        /// Text of a top-level member's value in a canonical (compact, strict) JSON object. Member names are
+        /// compared in canonical form, so escaped spellings of "payload" are found too.
+        /// </summary>
+        private static string TopLevelMember(string canonicalObject, string name)
+        {
+            string key = "\"" + name + "\":";
+            int depth = 0;
+            bool inString = false;
+            for (int i = 0; i < canonicalObject.Length; i++)
+            {
+                char c = canonicalObject[i];
+                if (inString)
+                {
+                    if (c == '\\') i++;
+                    else if (c == '"') inString = false;
+                    continue;
+                }
+                if (c == '"')
+                {
+                    // A key at depth 1 follows '{' or ','.
+                    char before = canonicalObject[i - 1];
+                    if (depth == 1 && (before == '{' || before == ',') && string.CompareOrdinal(canonicalObject, i, key, 0, key.Length) == 0)
+                        return ValueAt(canonicalObject, i + key.Length);
+                    inString = true;
+                }
+                else if (c == '{' || c == '[') depth++;
+                else if (c == '}' || c == ']') depth--;
+            }
+            throw new EnvelopeFormatException(name + ": required");
+        }
+
+        private static string ValueAt(string s, int start)
+        {
+            int depth = 0;
+            bool inString = false;
+            for (int i = start; i < s.Length; i++)
+            {
+                char c = s[i];
+                if (inString)
+                {
+                    if (c == '\\') i++;
+                    else if (c == '"') inString = false;
+                    continue;
+                }
+                if (c == '"') inString = true;
+                else if (c == '{' || c == '[') depth++;
+                else if (c == '}' || c == ']')
+                {
+                    if (depth == 0) return s.Substring(start, i - start);
+                    depth--;
+                    if (depth == 0) return s.Substring(start, i + 1 - start);
+                }
+                else if (c == ',' && depth == 0) return s.Substring(start, i - start);
+            }
+            throw new EnvelopeFormatException("unterminated value");
         }
 
         private static JToken Required(JObject o, string name) =>

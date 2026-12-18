@@ -45,8 +45,10 @@
 | 2026-12-18 | S01-T09 | 开发机性能基线：1 万条事件分批写入 / 顺序读取，`full` 与 `normal`、批 100 与 1000 各 3 次，写进状态卡 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用 StorageKillHarness `bench` 模式；/tmp 是 tmpfs，fsync 无代价，数据改在 NVMe 上重测 |
 | 2026-12-18 | S01-T10 | 交给 SP10 的运行说明 `sp10-handoff.md`（Unity 引用 core、托管 / 原生库放置、Quest 上写入 / 查询 / 强杀 20 次的步骤与判定）；harness README | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 原生库放置与 manifest 引用留给 SP10 |
 | 2026-12-18 | S01-T11 | CHANGELOG、状态卡；`make verify` 全绿（文档、配置、信封样例、core 构建与 124 项测试、C# 生成信封校验） | doc-keeper | claude-code | claude-opus-5-5 | 完成 · 本提交 | spec 状态保持“已冻结” |
+| 2026-12-18 | S01 审查修复 1 | payload 规范化：Abstractions 新增 `CanonicalJson`（紧凑、数字原文、字符串统一转义、幂等）与 `EventEnvelope.WithCanonicalPayload`；Mock 与 SQLite 追加前规范化再存储 / 比较；`JsonEventSerializer` 反序列化取 payload 原文规范化，序列化也输出规范形式 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`Ac09_SemanticallyEqualPayloadIsDuplicate`×3 实现、`CanonicalJsonTests`；现全绿 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
 
 - 2026-12-18 · AC-13 强杀测试原先 20 轮共用一个库，库涨到约 80 万条后每轮全量复核使测试耗时约 50 s；改为每轮新文件（约 1 s/轮）。重开已有存档的路径由 AC-14（共用一个逐轮增长的库）覆盖。
+- 2026-12-18 · 审查修复 1（协调者决定，源自审查）：payload“内容相同”按规范形式判定——紧凑、数字 token 保留原文（`1.10` ≠ `1.1`，不丢精度）、字符串统一转义，规范化幂等；所有事件日志追加前规范化后存储和比较，`Deserialize` 产出同一形式。为让 Mock 与 SQLite 共用同一实现，规范化器放在 Abstractions（`CanonicalJson`，无依赖），而不是只放在 Infrastructure。

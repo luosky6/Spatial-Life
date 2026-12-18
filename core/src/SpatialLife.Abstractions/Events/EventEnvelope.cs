@@ -73,7 +73,21 @@ namespace SpatialLife.Abstractions.Events
         /// </summary>
         public string PayloadJson { get; }
 
-        /// <summary>Field-by-field equality; the payload is compared as ordinal text.</summary>
+        /// <summary>
+        /// This envelope with its payload in <see cref="CanonicalJson"/> form (itself if already canonical).
+        /// Event logs call this before storing and comparing. Throws <see cref="FormatException"/> if the payload is not strict JSON.
+        /// </summary>
+        public EventEnvelope WithCanonicalPayload()
+        {
+            var canonical = CanonicalJson.Canonicalize(PayloadJson);
+            if (string.Equals(canonical, PayloadJson, StringComparison.Ordinal)) return this;
+            return new EventEnvelope(Id, Type, SchemaVersion, Hlc, Node, Source, Domain, canonical, LeaseEpoch, BranchId, CorrelationId);
+        }
+
+        /// <summary>
+        /// Field-by-field equality; the payload is compared as ordinal text, so compare envelopes after
+        /// <see cref="WithCanonicalPayload"/> to decide "same content".
+        /// </summary>
         public bool Equals(EventEnvelope? other)
         {
             if (ReferenceEquals(this, other)) return true;

@@ -1,141 +1,239 @@
+using System.Globalization;
+using System.Text;
+
 namespace SpatialLife.Abstractions.Events
 {
     /// <summary>
-    /// Minimal strict JSON syntax checker (RFC 8259), so Abstractions can validate payload text without
-    /// a JSON library. Rejects comments, single quotes, trailing commas, NaN and trailing content.
+    /// Strict JSON (RFC 8259) parser that also writes the canonical form used by <see cref="CanonicalJson"/>.
+    /// Rejects comments, single quotes, trailing commas, NaN and trailing content. No JSON library needed.
     /// </summary>
-    internal static class StrictJson
+    internal sealed class StrictJson
     {
         private const int MaxDepth = 256;
+        private readonly string _s;
+        private readonly StringBuilder? _out;
+        private int _i;
 
-        public static bool IsSingleObject(string text)
+        private StrictJson(string text, StringBuilder? output)
         {
-            int i = 0;
-            SkipWhitespace(text, ref i);
-            if (i >= text.Length || text[i] != '{') return false;
-            if (!Value(text, ref i, 0)) return false;
-            SkipWhitespace(text, ref i);
-            return i == text.Length;
+            _s = text;
+            _out = output;
         }
 
-        private static bool Value(string s, ref int i, int depth)
+        public static bool IsSingleObject(string text) => Parse(text, null, objectOnly: true);
+
+        /// <summary>Canonical text of any single JSON value, or null if <paramref name="text"/> is not strict JSON.</summary>
+        public static string? TryCanonicalize(string text)
+        {
+            var sb = new StringBuilder(text.Length);
+            return Parse(text, sb, objectOnly: false) ? sb.ToString() : null;
+        }
+
+        private static bool Parse(string text, StringBuilder? output, bool objectOnly)
+        {
+            var p = new StrictJson(text, output);
+            p.SkipWhitespace();
+            if (objectOnly && (p._i >= text.Length || text[p._i] != '{')) return false;
+            if (!p.Value(0)) return false;
+            p.SkipWhitespace();
+            return p._i == text.Length;
+        }
+
+        private bool Value(int depth)
         {
             if (depth > MaxDepth) return false;
-            SkipWhitespace(s, ref i);
-            if (i >= s.Length) return false;
-            switch (s[i])
+            SkipWhitespace();
+            if (_i >= _s.Length) return false;
+            switch (_s[_i])
             {
-                case '{': return Object(s, ref i, depth + 1);
-                case '[': return Array(s, ref i, depth + 1);
-                case '"': return String(s, ref i);
-                case 't': return Literal(s, ref i, "true");
-                case 'f': return Literal(s, ref i, "false");
-                case 'n': return Literal(s, ref i, "null");
-                default: return Number(s, ref i);
+                case '{': return Object(depth + 1);
+                case '[': return Array(depth + 1);
+                case '"': return String();
+                case 't': return Literal("true");
+                case 'f': return Literal("false");
+                case 'n': return Literal("null");
+                default: return Number();
             }
         }
 
-        private static bool Object(string s, ref int i, int depth)
+        private bool Object(int depth)
         {
-            i++; // '{'
-            SkipWhitespace(s, ref i);
-            if (i < s.Length && s[i] == '}') { i++; return true; }
+            _i++;
+            _out?.Append('{');
+            SkipWhitespace();
+            if (_i < _s.Length && _s[_i] == '}') { _i++; _out?.Append('}'); return true; }
             while (true)
             {
-                SkipWhitespace(s, ref i);
-                if (i >= s.Length || s[i] != '"' || !String(s, ref i)) return false;
-                SkipWhitespace(s, ref i);
-                if (i >= s.Length || s[i] != ':') return false;
-                i++;
-                if (!Value(s, ref i, depth)) return false;
-                SkipWhitespace(s, ref i);
-                if (i >= s.Length) return false;
-                if (s[i] == ',') { i++; continue; }
-                if (s[i] == '}') { i++; return true; }
+                SkipWhitespace();
+                if (_i >= _s.Length || _s[_i] != '"' || !String()) return false;
+                SkipWhitespace();
+                if (_i >= _s.Length || _s[_i] != ':') return false;
+                _i++;
+                _out?.Append(':');
+                if (!Value(depth)) return false;
+                SkipWhitespace();
+                if (_i >= _s.Length) return false;
+                if (_s[_i] == ',') { _i++; _out?.Append(','); continue; }
+                if (_s[_i] == '}') { _i++; _out?.Append('}'); return true; }
                 return false;
             }
         }
 
-        private static bool Array(string s, ref int i, int depth)
+        private bool Array(int depth)
         {
-            i++; // '['
-            SkipWhitespace(s, ref i);
-            if (i < s.Length && s[i] == ']') { i++; return true; }
+            _i++;
+            _out?.Append('[');
+            SkipWhitespace();
+            if (_i < _s.Length && _s[_i] == ']') { _i++; _out?.Append(']'); return true; }
             while (true)
             {
-                if (!Value(s, ref i, depth)) return false;
-                SkipWhitespace(s, ref i);
-                if (i >= s.Length) return false;
-                if (s[i] == ',') { i++; continue; }
-                if (s[i] == ']') { i++; return true; }
+                if (!Value(depth)) return false;
+                SkipWhitespace();
+                if (_i >= _s.Length) return false;
+                if (_s[_i] == ',') { _i++; _out?.Append(','); continue; }
+                if (_s[_i] == ']') { _i++; _out?.Append(']'); return true; }
                 return false;
             }
         }
 
-        private static bool String(string s, ref int i)
+        /// <summary>Decodes the string, then re-encodes it with the canonical escapes.</summary>
+        private bool String()
         {
-            i++; // opening quote
-            while (i < s.Length)
+            _i++;
+            var decoded = _out != null ? new StringBuilder() : null;
+            while (_i < _s.Length)
             {
-                char c = s[i++];
-                if (c == '"') return true;
-                if (c < 0x20) return false;
-                if (c != '\\') continue;
-                if (i >= s.Length) return false;
-                char e = s[i++];
-                if (e == 'u')
+                char c = _s[_i++];
+                if (c == '"')
                 {
-                    for (int k = 0; k < 4; k++)
-                    {
-                        if (i >= s.Length || !IsHex(s[i++])) return false;
-                    }
+                    if (decoded != null) WriteCanonicalString(decoded);
+                    return true;
                 }
-                else if (e != '"' && e != '\\' && e != '/' && e != 'b' && e != 'f' && e != 'n' && e != 'r' && e != 't')
+                if (c < 0x20) return false;
+                if (c != '\\')
                 {
-                    return false;
+                    decoded?.Append(c);
+                    continue;
+                }
+                if (_i >= _s.Length) return false;
+                char e = _s[_i++];
+                switch (e)
+                {
+                    case '"': decoded?.Append('"'); break;
+                    case '\\': decoded?.Append('\\'); break;
+                    case '/': decoded?.Append('/'); break;
+                    case 'b': decoded?.Append('\b'); break;
+                    case 'f': decoded?.Append('\f'); break;
+                    case 'n': decoded?.Append('\n'); break;
+                    case 'r': decoded?.Append('\r'); break;
+                    case 't': decoded?.Append('\t'); break;
+                    case 'u':
+                        if (_i + 4 > _s.Length) return false;
+                        int code = 0;
+                        for (int k = 0; k < 4; k++)
+                        {
+                            int h = Hex(_s[_i++]);
+                            if (h < 0) return false;
+                            code = (code << 4) | h;
+                        }
+                        decoded?.Append((char)code);
+                        break;
+                    default:
+                        return false;
                 }
             }
             return false;
         }
 
-        private static bool Number(string s, ref int i)
+        // Canonical escapes: \" \\ \b \f \n \r \t, other controls and unpaired surrogates as \u00xx / \udxxx
+        // (lowercase hex), everything else literal ('/' and non-ASCII included).
+        private void WriteCanonicalString(StringBuilder decoded)
         {
-            int start = i;
-            if (i < s.Length && s[i] == '-') i++;
-            if (i >= s.Length) return false;
-            if (s[i] == '0') i++;
-            else if (s[i] >= '1' && s[i] <= '9') { while (i < s.Length && IsDigit(s[i])) i++; }
-            else return false;
-            if (i < s.Length && s[i] == '.')
+            var o = _out!;
+            o.Append('"');
+            for (int k = 0; k < decoded.Length; k++)
             {
-                i++;
-                if (i >= s.Length || !IsDigit(s[i])) return false;
-                while (i < s.Length && IsDigit(s[i])) i++;
+                char c = decoded[k];
+                switch (c)
+                {
+                    case '"': o.Append("\\\""); continue;
+                    case '\\': o.Append("\\\\"); continue;
+                    case '\b': o.Append("\\b"); continue;
+                    case '\f': o.Append("\\f"); continue;
+                    case '\n': o.Append("\\n"); continue;
+                    case '\r': o.Append("\\r"); continue;
+                    case '\t': o.Append("\\t"); continue;
+                }
+                if (c < 0x20)
+                {
+                    AppendEscaped(o, c);
+                }
+                else if (char.IsHighSurrogate(c) && k + 1 < decoded.Length && char.IsLowSurrogate(decoded[k + 1]))
+                {
+                    o.Append(c).Append(decoded[++k]);
+                }
+                else if (char.IsSurrogate(c))
+                {
+                    AppendEscaped(o, c);
+                }
+                else
+                {
+                    o.Append(c);
+                }
             }
-            if (i < s.Length && (s[i] == 'e' || s[i] == 'E'))
-            {
-                i++;
-                if (i < s.Length && (s[i] == '+' || s[i] == '-')) i++;
-                if (i >= s.Length || !IsDigit(s[i])) return false;
-                while (i < s.Length && IsDigit(s[i])) i++;
-            }
-            return i > start;
+            o.Append('"');
         }
 
-        private static bool Literal(string s, ref int i, string word)
+        private static void AppendEscaped(StringBuilder o, char c) =>
+            o.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+
+        /// <summary>Numbers are validated and copied verbatim (no reformatting, no precision loss).</summary>
+        private bool Number()
         {
-            if (string.CompareOrdinal(s, i, word, 0, word.Length) != 0) return false;
-            i += word.Length;
+            int start = _i;
+            if (_i < _s.Length && _s[_i] == '-') _i++;
+            if (_i >= _s.Length) return false;
+            if (_s[_i] == '0') _i++;
+            else if (_s[_i] >= '1' && _s[_i] <= '9') { while (_i < _s.Length && IsDigit(_s[_i])) _i++; }
+            else return false;
+            if (_i < _s.Length && _s[_i] == '.')
+            {
+                _i++;
+                if (_i >= _s.Length || !IsDigit(_s[_i])) return false;
+                while (_i < _s.Length && IsDigit(_s[_i])) _i++;
+            }
+            if (_i < _s.Length && (_s[_i] == 'e' || _s[_i] == 'E'))
+            {
+                _i++;
+                if (_i < _s.Length && (_s[_i] == '+' || _s[_i] == '-')) _i++;
+                if (_i >= _s.Length || !IsDigit(_s[_i])) return false;
+                while (_i < _s.Length && IsDigit(_s[_i])) _i++;
+            }
+            _out?.Append(_s, start, _i - start);
             return true;
         }
 
-        private static void SkipWhitespace(string s, ref int i)
+        private bool Literal(string word)
         {
-            while (i < s.Length && (s[i] == ' ' || s[i] == '\t' || s[i] == '\n' || s[i] == '\r')) i++;
+            if (string.CompareOrdinal(_s, _i, word, 0, word.Length) != 0) return false;
+            _i += word.Length;
+            _out?.Append(word);
+            return true;
+        }
+
+        private void SkipWhitespace()
+        {
+            while (_i < _s.Length && (_s[_i] == ' ' || _s[_i] == '\t' || _s[_i] == '\n' || _s[_i] == '\r')) _i++;
         }
 
         private static bool IsDigit(char c) => c >= '0' && c <= '9';
 
-        private static bool IsHex(char c) => IsDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F');
+        private static int Hex(char c)
+        {
+            if (c >= '0' && c <= '9') return c - '0';
+            if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+            if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+            return -1;
+        }
     }
 }

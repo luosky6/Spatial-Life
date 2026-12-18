@@ -44,12 +44,16 @@ namespace SpatialLife.Providers.Mock
         private AppendResult Append(IReadOnlyList<EventEnvelope> batch)
         {
             if (batch == null) throw new ArgumentNullException(nameof(batch));
-            for (int i = 0; i < batch.Count; i++)
+            var input = batch;
+            var canonical = new EventEnvelope[input.Count];
+            for (int i = 0; i < input.Count; i++)
             {
-                if (batch[i] == null) throw new ArgumentException("batch contains null", nameof(batch));
-                var errors = EnvelopeValidator.Validate(batch[i]);
+                if (input[i] == null) throw new ArgumentException("batch contains null", nameof(batch));
+                var errors = EnvelopeValidator.Validate(input[i]);
                 if (errors.Count > 0) throw new EnvelopeValidationException(i, errors);
+                canonical[i] = input[i].WithCanonicalPayload(); // same content => same text (review fix 1)
             }
+            batch = canonical;
             lock (_gate)
             {
                 // Decide every outcome before changing anything, so a conflict leaves the log untouched.
