@@ -45,8 +45,19 @@ public class SqliteStoreTests : IDisposable
             Assert.NotEqual(0, raw.TryExec("UPDATE events SET type = 'x.y' WHERE seq = 1"));
             Assert.NotEqual(0, raw.TryExec("DELETE FROM events WHERE seq = 2"));
             Assert.NotEqual(0, raw.TryExec("DELETE FROM events"));
+            // REPLACE deletes the old row without firing DELETE triggers (review fix 3).
+            string id1 = raw.Scalar("SELECT id FROM events WHERE seq = 1");
+            Assert.NotEqual(0, raw.TryExec("INSERT OR REPLACE INTO events (seq, id, type, schema_version, hlc_wall_ms, hlc_counter, node, source, domain, payload) " +
+                "SELECT seq, id, 'x.y', schema_version, hlc_wall_ms, hlc_counter, node, source, domain, '{}' FROM events WHERE seq = 1"));
+            Assert.NotEqual(0, raw.TryExec("REPLACE INTO events (id, type, schema_version, hlc_wall_ms, hlc_counter, node, source, domain, payload) " +
+                $"VALUES ('{id1}', 'x.y', 1, 0, 0, 'n', 'observed', 'system', '{{}}')"));
+            Assert.NotEqual(0, raw.TryExec("REPLACE INTO events (seq, id, type, schema_version, hlc_wall_ms, hlc_counter, node, source, domain, payload) " +
+                "VALUES (2, '01936f3c-7a10-7c3e-9a4b-1f2e3d4c5b6a', 'x.y', 1, 0, 0, 'n', 'observed', 'system', '{}')"));
+            Assert.NotEqual(0, raw.TryExec("UPDATE OR REPLACE events SET seq = 1 WHERE seq = 3"));
             Assert.Equal(5, raw.Long("SELECT count(*) FROM events"));
             Assert.Equal("test.counter_incremented", raw.Scalar("SELECT type FROM events WHERE seq = 1"));
+            Assert.Equal(id1, raw.Scalar("SELECT id FROM events WHERE seq = 1"));
+            Assert.Equal("5", raw.Scalar("SELECT max(seq) FROM events"));
         }
         using var s = Factory().Open();
         Assert.Equal(5, s.Events.LastSeq);
