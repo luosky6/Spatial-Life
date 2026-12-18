@@ -131,7 +131,7 @@ public class KillTests : IDisposable
     /// <summary>Start the harness, wait for READY plus 50..500 ms, SIGKILL it. Returns the last reported seq.</summary>
     private long RunAndKill(Random rng, string mode, string db, string batch, out string lastLine, string? extra = null)
     {
-        var psi = new ProcessStartInfo("dotnet")
+        var psi = new ProcessStartInfo(DotnetHost())
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
@@ -178,6 +178,13 @@ public class KillTests : IDisposable
             lastLine = last;
             return reported;
         }
+    }
+
+    /// <summary>The dotnet host running the tests (DOTNET_HOST_PATH, set by dotnet test), else "dotnet" from PATH (review fix 11).</summary>
+    private static string DotnetHost()
+    {
+        var host = Environment.GetEnvironmentVariable("DOTNET_HOST_PATH");
+        return !string.IsNullOrEmpty(host) && File.Exists(host) ? host : "dotnet";
     }
 
     private static string HarnessDll()
