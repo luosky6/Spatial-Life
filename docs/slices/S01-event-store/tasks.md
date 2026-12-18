@@ -23,7 +23,7 @@
 - [x] S01-T07 实现：`SqliteStorageFactory`（事件日志、快照、触发器、存档版本与迁移、打开时检查）—— 完成标准：AC-08～AC-16 转绿 · 角色：core-dev · 前置：S01-Q1、S01-Q4
 - [x] S01-T08 依赖登记：`Directory.Packages.props`、`THIRD_PARTY.md`、asmdef 预编译引用；建议协调者补 ADR-0003（SQLite 绑定）—— 角色：主 Agent · 前置：S01-Q1、S01-Q2 获批
 - [x] S01-T09 性能基线：开发机上 1 万条事件写入 / 读取耗时，记入状态卡（不作为 AC）—— 角色：core-dev
-- [ ] S01-T10 交给 SP10：写明在 Unity 中引用 `core/src`、运行写入 / 查询 / 强杀测试的步骤 —— 角色：core-dev · 关联：SP10
+- [x] S01-T10 交给 SP10：写明在 Unity 中引用 `core/src`、运行写入 / 查询 / 强杀测试的步骤 —— 角色：core-dev · 关联：SP10
 - [ ] S01-T11 文档：CHANGELOG、状态卡、`make verify` 全绿 —— 角色：doc-keeper · 关联：S01-AC-17
 
 ## 执行记录
@@ -42,6 +42,7 @@
 | 2026-12-18 | S01-T06 | 实现 `Uuid7Generator`（12 位单调计数、溢出借下一毫秒、回拨沿用上次毫秒）、`HybridLogicalClock`（计数溢出推进 wall_ms、超前超过上限拒绝）、`JsonEventSerializer`（Newtonsoft reader/writer + JObject，无反射序列化）；`SystemClock` 已在 T05 落地 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | AC-01～AC-07 转绿（54 项）；C# 生成的 60 个信封通过 `check_envelopes.py --generated`；SQLite 部分仍为桩，测试项目暂未进 slnx |
 | 2026-12-18 | S01-T07 | 实现 `SqliteStorageFactory`：只读预检（头部 / 版本 / quick_check 或 integrity_check，一次写都不做）、WAL + synchronous 配置、事务内建表 v1 + 节点 ID 或按序迁移、事件表触发器、批次事务、快照同事务保留；两个测试项目加入 slnx，`make verify` 接入 `check_envelopes.py --generated` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | AC-08～AC-16 转绿；Infrastructure.Tests 102 项全绿约 20 s；AC-13 改为每轮新文件（见计划外改动） |
 | 2026-12-18 | S01-T09 | 开发机性能基线：1 万条事件分批写入 / 顺序读取，`full` 与 `normal`、批 100 与 1000 各 3 次，写进状态卡 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用 StorageKillHarness `bench` 模式；/tmp 是 tmpfs，fsync 无代价，数据改在 NVMe 上重测 |
+| 2026-12-18 | S01-T10 | 交给 SP10 的运行说明 `sp10-handoff.md`（Unity 引用 core、托管 / 原生库放置、Quest 上写入 / 查询 / 强杀 20 次的步骤与判定）；harness README | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 原生库放置与 manifest 引用留给 SP10 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
