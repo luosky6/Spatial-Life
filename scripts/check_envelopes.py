@@ -12,10 +12,12 @@ Usage: uv run scripts/check_envelopes.py [--generated core/artifacts/envelope-sa
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
-from jsonschema import Draft202012Validator
+from jsonschema import Draft202012Validator, validators
+from jsonschema.exceptions import ValidationError
 
 if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy code page
     sys.stdout.reconfigure(encoding="utf-8")
@@ -24,6 +26,19 @@ if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy c
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema/events/event-envelope.schema.json"
 FIXTURES = ROOT / "schema/events/fixtures/envelope"
+
+
+def _ecma_pattern(validator, pattern, instance, schema):
+    """JSON Schema patterns follow ECMA-262, where '$' matches only at the very end. Python's re.search also
+    lets '$' match before a final newline, so a trailing '$' is checked as \\Z (same as the C# side's \\z)."""
+    if not validator.is_type(instance, "string"):
+        return
+    p = pattern[:-1] + r"\Z" if pattern.endswith("$") and not pattern.endswith(r"\$") else pattern
+    if not re.search(p, instance):
+        yield ValidationError(f"{instance!r} does not match {pattern!r}")
+
+
+EnvelopeValidator = validators.extend(Draft202012Validator, {"pattern": _ecma_pattern})
 
 
 def errors_of(validator: Draft202012Validator, path: Path) -> list[str]:
@@ -35,7 +50,7 @@ def errors_of(validator: Draft202012Validator, path: Path) -> list[str]:
 
 
 def main() -> int:
-    validator = Draft202012Validator(json.loads(SCHEMA.read_text(encoding="utf-8")))
+    validator = EnvelopeValidator(json.loads(SCHEMA.read_text(encoding="utf-8")))
     problems: list[str] = []
     if len(sys.argv) == 3 and sys.argv[1] == "--generated":
         folder = (ROOT / sys.argv[2]).resolve()

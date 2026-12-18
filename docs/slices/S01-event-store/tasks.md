@@ -58,6 +58,7 @@
 | 2026-12-18 | S01 审查修复 10 | `scripts/check_envelopes.py` 按其他脚本写法 reconfigure stdout / stderr 为 UTF-8（脚本无 subprocess，文件读取已指定 utf-8） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `PYTHONIOENCODING=cp1252` 下运行正常；Windows 实机未验证 |
 | 2026-12-18 | S01 审查修复 11 | 强杀测试启动子进程时优先用环境变量 `DOTNET_HOST_PATH`（dotnet test 会设置），取不到再回退到 PATH 中的 `dotnet` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `Ac13`、`Ac14` 通过（见本提交的 make verify） |
 | 2026-12-18 | S01 审查修复 12 | 从 Abstractions 删除没有调用方的 `Uuid7.RandA`、`Uuid7.Parse`；Mock 快照在保存和读取时都做防御性拷贝 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：Mock 失败，SQLite 通过）：`SnapshotPayloadIsNotSharedWithCaller` |
+| 2026-12-18 | S01 审查顺手项 | type 正则改为 `\\z` 结尾（.NET 的 `$` 会匹配末尾换行之前）；`check_envelopes.py` 的 pattern 按 ECMA-262 语义检查（结尾 `$` 视为 `\\Z`），两侧一致；新增非法样例 `type_trailing_newline`、`id_trailing_newline` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补样例（红：Python 两个都放行，C# 放行 type）；`Ac06_InvalidFixtureIsRejected`、`make check-envelopes` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

@@ -11,8 +11,8 @@ namespace SpatialLife.Abstractions.Events
     /// </summary>
     public static class EnvelopeValidator
     {
-        // Same pattern as the schema's "type" property.
-        private static readonly Regex TypePattern = new Regex("^[a-z]+(\\.[a-z_]+)+$", RegexOptions.CultureInvariant);
+        // The schema's "type" pattern with ECMA-262 semantics: in .NET '$' also matches before a final '\n', so use \z.
+        private static readonly Regex TypePattern = new Regex("^[a-z]+(\\.[a-z_]+)+\\z", RegexOptions.CultureInvariant);
 
         /// <summary>Returns the rule violations; empty means valid.</summary>
         public static IReadOnlyList<string> Validate(EventEnvelope envelope)
