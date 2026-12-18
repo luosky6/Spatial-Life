@@ -17,6 +17,10 @@ from pathlib import Path
 
 from jsonschema import Draft202012Validator
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy code page
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = ROOT / "schema/events/event-envelope.schema.json"
 FIXTURES = ROOT / "schema/events/fixtures/envelope"

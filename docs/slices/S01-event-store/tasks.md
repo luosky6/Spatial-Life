@@ -55,6 +55,7 @@
 | 2026-12-18 | S01 审查修复 7 | 去掉 `SqliteStorageOptions` 构造参数的默认值，调用方全部显式传入（规则 6）；更新测试、StorageKillHarness 与 sp10-handoff 示例 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`StorageOptionsHaveNoDefaultValues`（反射检查构造参数） |
 | 2026-12-18 | S01 审查修复 8 | HLC 下限计入快照：`IStorage.MaxHlc` = 事件与保留快照中的最大 HLC（Mock 与 SQLite 一致）；`IStorageFactory` / `IStorage` XML 文档写明打开后调用方必须用它 Seed HLC；StorageKillHarness 与 sp10-handoff 改用它；状态卡新增“交给后续切片” | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：无此成员）：`Ac05_HlcFloorIncludesSnapshotHlc`；`Ac05_HlcAfterReopenExceedsStoredMaxEvenIfClockWentBack` 改用 `IStorage.MaxHlc` |
 | 2026-12-18 | S01 审查修复 9 | AC-13 逐条断言：每条事件 payload 的 index == seq - 1，且 seq 连续；`Workloads.ReadField` 公开供测试读取 payload 字段 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 加强断言，对正确实现应为绿（已通过）；`Ac13_KilledDuringAppendKeepsWholeCommittedBatches` |
+| 2026-12-18 | S01 审查修复 10 | `scripts/check_envelopes.py` 按其他脚本写法 reconfigure stdout / stderr 为 UTF-8（脚本无 subprocess，文件读取已指定 utf-8） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `PYTHONIOENCODING=cp1252` 下运行正常；Windows 实机未验证 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
