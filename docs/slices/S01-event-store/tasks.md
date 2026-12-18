@@ -14,7 +14,7 @@
 按执行顺序排列，完成一项立即勾选。spec 冻结前不开始 T01 之后的任何任务。
 
 - [x] S01-T01 契约：在 `SpatialLife.Abstractions` 落地 plan §2.1 的全部接口与类型 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · 关联：全部 AC
-- [ ] S01-T02 配置：新增 plan §4 的配置项与 schema —— 完成标准：`make check-config` 通过 · 角色：主 Agent · 关联：S01-AC-17 · 前置：S01-Q4
+- [x] S01-T02 配置：新增 plan §4 的配置项与 schema —— 完成标准：`make check-config` 通过 · 角色：主 Agent · 关联：S01-AC-17 · 前置：S01-Q4
 - [ ] S01-T03 Mock：`ManualClock`、`DeterministicIdGenerator`、`InMemoryStorageFactory` —— 完成标准：可被测试引用，行为满足契约 · 角色：core-dev · 关联：S01-AC-08～AC-10、AC-12
 - [ ] S01-T04 信封样例与 schema 校验：`schema/events/fixtures/envelope/{valid,invalid}/` 及校验接入 `make verify` —— 角色：主 Agent（脚本）+ core-dev（样例） · 关联：S01-AC-06、AC-07 · 前置：S01-Q3
 - [ ] S01-T05 AC 测试（预期红）：新建 `SpatialLife.Infrastructure.Tests` 与 `SpatialLife.StorageKillHarness`，覆盖 AC-01～AC-16；存储契约测试对 Mock 与 SQLite 参数化 —— 角色：test-author · 关联：S01-AC-01～AC-16
@@ -33,6 +33,7 @@
 | 2026-12-17 | S01 起草 | 起草 spec / plan / tasks，列出 8 项待确认 | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 只改文档，未写代码 |
 | 2026-12-17 | S01 冻结 | 验收草稿；记录用户决定（Q1～Q8 全部按推荐）；`off` 改为 `disabled`；状态改为已冻结 | 主 Agent | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用户：全部按推荐 |
 | 2026-12-18 | S01-T01 | Abstractions 契约：Time / Ids / Events / Storage 全部类型；ArchitectureTests 新增 Abstractions 无包引用检查 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 相对 plan 草案新增 `ISnapshotStore.LoadAll`、`EnvelopeValidator.IsJsonObject`、`Uuid7.Create/Parse/IsValid/RandA/ToByteArray` |
+| 2026-12-18 | S01-T02 | 新增 `runtime.storage.{sqlite_synchronous,busy_timeout_ms,integrity_check_on_open,snapshots_kept}`、`runtime.clock.hlc_max_drift_ms` 及 schema（均为 required，初稿值） | 主 Agent | claude-code | claude-opus-5-5 | 完成 · 本提交 | `make check-config` 通过 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
