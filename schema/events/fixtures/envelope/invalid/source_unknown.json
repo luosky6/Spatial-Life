@@ -1,0 +1,13 @@
+{
+  "id": "01936f3c-7a10-7c3e-9a4b-1f2e3d4c5b6a",
+  "type": "system.store_opened",
+  "schema_version": 1,
+  "hlc": {
+    "wall_ms": 1734500000000,
+    "counter": 0
+  },
+  "node": "01936f3c-7000-7000-8000-000000000001",
+  "source": "guessed",
+  "domain": "system",
+  "payload": {}
+}

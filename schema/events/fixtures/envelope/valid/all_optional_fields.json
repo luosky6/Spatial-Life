@@ -1,0 +1,30 @@
+{
+  "id": "01936f3c-7a11-7000-bfff-ffffffffffff",
+  "type": "spatial.object_moved",
+  "schema_version": 2,
+  "hlc": {
+    "wall_ms": 1734500000001,
+    "counter": 17
+  },
+  "node": "01936f3c-7000-7000-8000-000000000001",
+  "source": "inferred",
+  "domain": "real_world",
+  "payload": {
+    "object": "mug",
+    "at": "2026-12-18T10:00:00Z",
+    "pos": [
+      1.5,
+      0,
+      -0.00225
+    ],
+    "big": 12345678901234,
+    "nested": {
+      "ok": true,
+      "none": null,
+      "text": "引号\"与\\反斜杠"
+    }
+  },
+  "lease_epoch": 0,
+  "branch_id": "branch-a",
+  "correlation_id": "corr-42"
+}

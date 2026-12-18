@@ -16,7 +16,7 @@
 - [x] S01-T01 契约：在 `SpatialLife.Abstractions` 落地 plan §2.1 的全部接口与类型 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · 关联：全部 AC
 - [x] S01-T02 配置：新增 plan §4 的配置项与 schema —— 完成标准：`make check-config` 通过 · 角色：主 Agent · 关联：S01-AC-17 · 前置：S01-Q4
 - [x] S01-T03 Mock：`ManualClock`、`DeterministicIdGenerator`、`InMemoryStorageFactory` —— 完成标准：可被测试引用，行为满足契约 · 角色：core-dev · 关联：S01-AC-08～AC-10、AC-12
-- [ ] S01-T04 信封样例与 schema 校验：`schema/events/fixtures/envelope/{valid,invalid}/` 及校验接入 `make verify` —— 角色：主 Agent（脚本）+ core-dev（样例） · 关联：S01-AC-06、AC-07 · 前置：S01-Q3
+- [x] S01-T04 信封样例与 schema 校验：`schema/events/fixtures/envelope/{valid,invalid}/` 及校验接入 `make verify` —— 角色：主 Agent（脚本）+ core-dev（样例） · 关联：S01-AC-06、AC-07 · 前置：S01-Q3
 - [ ] S01-T05 AC 测试（预期红）：新建 `SpatialLife.Infrastructure.Tests` 与 `SpatialLife.StorageKillHarness`，覆盖 AC-01～AC-16；存储契约测试对 Mock 与 SQLite 参数化 —— 角色：test-author · 关联：S01-AC-01～AC-16
 - [ ] S01-T06 实现：`SystemClock`、`Uuid7Generator`、`HybridLogicalClock`、`JsonEventSerializer` —— 完成标准：AC-01～AC-07 转绿 · 角色：core-dev · 前置：S01-Q2
 - [ ] S01-T07 实现：`SqliteStorageFactory`（事件日志、快照、触发器、存档版本与迁移、打开时检查）—— 完成标准：AC-08～AC-16 转绿 · 角色：core-dev · 前置：S01-Q1、S01-Q4
@@ -35,6 +35,7 @@
 | 2026-12-18 | S01-T01 | Abstractions 契约：Time / Ids / Events / Storage 全部类型；ArchitectureTests 新增 Abstractions 无包引用检查 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 相对 plan 草案新增 `ISnapshotStore.LoadAll`、`EnvelopeValidator.IsJsonObject`、`Uuid7.Create/Parse/IsValid/RandA/ToByteArray` |
 | 2026-12-18 | S01-T02 | 新增 `runtime.storage.{sqlite_synchronous,busy_timeout_ms,integrity_check_on_open,snapshots_kept}`、`runtime.clock.hlc_max_drift_ms` 及 schema（均为 required，初稿值） | 主 Agent | claude-code | claude-opus-5-5 | 完成 · 本提交 | `make check-config` 通过 |
 | 2026-12-18 | S01-T03 | Mock：`ManualClock`、`DeterministicIdGenerator`、`InMemoryStorageFactory`（校验、去重、冲突、快照保留与 SQLite 版一致） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 行为由 T05 的契约测试对两种实现共同检验 |
+| 2026-12-18 | S01-T04 | 信封样例：6 个合法（覆盖全部 source / domain 取值）、20 个非法（每个只违反一条规则）；`scripts/check_envelopes.py` + `make check-envelopes` 接入 `make verify` | 主 Agent + core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | C# 生成样例的校验（`--generated`）在 AC-07 测试接入后加入 verify |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
