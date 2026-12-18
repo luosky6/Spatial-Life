@@ -183,6 +183,32 @@ public class SqliteStoreTests : IDisposable
         Assert.Equal(filesBefore, Files.List(_dir.Path)); // no -wal / -shm left behind (review fix 2)
     }
 
+    // Review fix 5: an unreadable file is an I/O error, not corruption. (Unix permissions; skipped on Windows.)
+    [Fact]
+    public void UnreadableFileIsAnIoErrorNotCorruption()
+    {
+        if (OperatingSystem.IsWindows()) return;
+        CreateWithEvents(3);
+        var before = Files.Sha256(_db);
+        File.SetUnixFileMode(_db, UnixFileMode.None);
+        try
+        {
+            if (CanRead(_db)) return; // running as root: permissions are not enforced
+            Assert.Throws<StorageIOException>(() => Factory().Open());
+        }
+        finally
+        {
+            File.SetUnixFileMode(_db, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        Assert.Equal(before, Files.Sha256(_db));
+    }
+
+    private static bool CanRead(string path)
+    {
+        try { using (File.OpenRead(path)) return true; }
+        catch (UnauthorizedAccessException) { return false; }
+    }
+
     // Spec §7: a store locked by another connection fails with a typed error after busy_timeout_ms.
     [Fact]
     public void LockedStoreThrowsBusyAfterTimeout()

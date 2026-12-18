@@ -58,6 +58,17 @@ namespace SpatialLife.Abstractions.Storage
         public int FromVersion { get; }
     }
 
+    /// <summary>
+    /// The store file could not be read or written for a reason other than damage: missing permission,
+    /// I/O error, disk full, read-only file system. The file was not modified.
+    /// </summary>
+    public sealed class StorageIOException : StorageException
+    {
+        public StorageIOException(string message, Exception? inner = null) : base(message, inner)
+        {
+        }
+    }
+
     /// <summary>The store stayed locked by another connection or process beyond the busy timeout.</summary>
     public sealed class StorageBusyException : StorageException
     {

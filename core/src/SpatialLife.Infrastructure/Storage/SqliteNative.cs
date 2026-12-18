@@ -36,6 +36,13 @@ namespace SpatialLife.Infrastructure.Storage
                 case raw.SQLITE_CORRUPT:
                 case raw.SQLITE_NOTADB:
                     return new StorageCorruptedException(message);
+                case raw.SQLITE_IOERR:
+                case raw.SQLITE_CANTOPEN:
+                case raw.SQLITE_PERM:
+                case raw.SQLITE_READONLY:
+                case raw.SQLITE_FULL:
+                case raw.SQLITE_AUTH:
+                    return new StorageIOException(message);
                 default:
                     return new StorageException(message);
             }

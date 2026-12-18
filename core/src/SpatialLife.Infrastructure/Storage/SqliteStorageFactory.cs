@@ -72,41 +72,15 @@ namespace SpatialLife.Infrastructure.Storage
             bool hasWal = File.Exists(path + "-wal");
             using (var db = hasWal ? SqliteDb.Open(path, readOnly: true, _options.BusyTimeoutMs) : SqliteDb.OpenImmutable(path, _options.BusyTimeoutMs))
             {
-                int version;
-                try
-                {
-                    version = (int)db.ScalarLong("PRAGMA user_version");
-                    if (version == 0 && db.ScalarLong("SELECT count(*) FROM sqlite_master") > 0)
-                        throw new StorageCorruptedException("file is an SQLite database but not a SpatialLife store: " + path);
-                }
-                catch (StorageCorruptedException)
-                {
-                    throw;
-                }
-                catch (StorageBusyException)
-                {
-                    throw;
-                }
-                catch (StorageException e)
-                {
-                    throw new StorageCorruptedException("cannot read store header: " + e.Message, e);
-                }
+                // Only SQLITE_CORRUPT / SQLITE_NOTADB become StorageCorruptedException (SqliteNative.Error);
+                // I/O, permission and lock errors keep their own types (review fix 5).
+                int version = (int)db.ScalarLong("PRAGMA user_version");
+                if (version == 0 && db.ScalarLong("SELECT count(*) FROM sqlite_master") > 0)
+                    throw new StorageCorruptedException("file is an SQLite database but not a SpatialLife store: " + path);
                 if (version > SupportedSchemaVersion) throw new StorageVersionTooNewException(version, SupportedSchemaVersion);
                 if (_options.IntegrityCheckOnOpen == IntegrityCheckMode.Disabled) return;
                 string pragma = _options.IntegrityCheckOnOpen == IntegrityCheckMode.Full ? "PRAGMA integrity_check" : "PRAGMA quick_check";
-                string? result;
-                try
-                {
-                    result = db.ScalarText(pragma);
-                }
-                catch (StorageBusyException)
-                {
-                    throw;
-                }
-                catch (StorageException e)
-                {
-                    throw new StorageCorruptedException("integrity check could not run: " + e.Message, e);
-                }
+                string? result = db.ScalarText(pragma);
                 if (!string.Equals(result, "ok", StringComparison.Ordinal))
                     throw new StorageCorruptedException("integrity check failed: " + result);
             }

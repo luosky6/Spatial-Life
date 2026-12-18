@@ -49,6 +49,7 @@
 | 2026-12-18 | S01 审查修复 2 | 被拒绝打开的存档不再留下 -wal / -shm：PreCheck 在没有 -wal 时用 URI `mode=ro&immutable=1` 打开（路径做百分号编码，兼容空格、#、% 与 Windows 盘符），已有 -wal 时保持原做法 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：目录多出 store.db-shm / -wal）：`Ac15_NewerVersionIsRefusedWithoutTouchingFile`、`Ac16_CorruptedFileIsRefusedWithoutTouchingIt` 改为断言目录文件列表不变；新增 `Ac15_RefusedOpenLeavesNoFilesForUnusualPaths` |
 | 2026-12-18 | S01 审查修复 3 | schema v1（未发布，直接改）新增 `events_no_replace` BEFORE INSERT 触发器：seq 或 id 已存在即 RAISE(ABORT)，堵住 INSERT OR REPLACE / REPLACE / UPDATE OR REPLACE 绕过只追加 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：REPLACE 成功）：`Ac11_DirectUpdateAndDeleteOnEventsFail` 增加 4 条 REPLACE 用例 |
 | 2026-12-18 | S01 审查修复 4 | `Snapshot` 构造时校验 `Id.IsValid`，非法抛 `ArgumentException`（构造器共用，Mock 与 SQLite 一致） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`SnapshotWithInvalidIdIsRejected`（Mock、SQLite full、SQLite normal） |
+| 2026-12-18 | S01 审查修复 5 | PreCheck 不再把所有错误包装成损坏：只有 SQLITE_CORRUPT / SQLITE_NOTADB 映射为 `StorageCorruptedException`；Abstractions 新增 `StorageIOException`，IOERR / CANTOPEN / PERM / READONLY / FULL / AUTH 映射为它，BUSY / LOCKED 仍为 `StorageBusyException` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：抛出的是通用 StorageException）：`UnreadableFileIsAnIoErrorNotCorruption`（Unix 权限 000；Windows 与 root 下跳过） |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
