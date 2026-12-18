@@ -1,6 +1,6 @@
 # S01 事件与存储基础 — 规格（spec）
 
-> 状态：已冻结 · 更新：2026-12-17 · 关联：FR-13、D-14、ADR-0001、SP10 · SPEC §11.1、§11.2、§13
+> 状态：已实现 · 更新：2026-12-18 · 关联：FR-13、D-14、ADR-0001、ADR-0004、SP10 · SPEC §11.1、§11.2、§13
 > 里程碑：M1 · 依赖切片：无 · 依赖验证项：SP10（仅真机部分：Quest 上 IL2CPP 运行，不在本切片验收）
 
 ## 1. 目标
@@ -65,6 +65,7 @@ flowchart LR
 - **事件日志**：每行保存完整信封字段（`id`、`type`、`schema_version`、`hlc.wall_ms`、`hlc.counter`、`node`、`source`、`domain`、`lease_epoch`、`branch_id`、`correlation_id`、`payload`）加本地追加序号 `seq`。`seq` 只表示本机追加顺序；跨节点的因果顺序以 HLC 为准，全序为 (`wall_ms`, `counter`, `node`, `id`)。
 - **只追加**：API 不提供更新和删除；数据库层用触发器拒绝对事件表的 `UPDATE` / `DELETE`。
 - **幂等**：同 `id` 且内容相同 → 视为重复，跳过；同 `id` 但内容不同 → 整批拒绝（ID 冲突错误）。这是 SPEC §11.1“按事件 ID 去重”的基础。
+  - **澄清（2026-12-18，协调者决定，源自实现审查，用户同意合并）：** “内容相同”指信封各字段相同，且 payload 的**规范化 JSON 文本**相同。规范化规则见 `CanonicalJson`：去掉字符串外的空白，保留成员顺序，数字 token 原样保留（`1.10` 与 `1.1` 视为不同），字符串统一转义；追加前先规范化，再存储和比较。
 - **快照**：按组件名（如 `life`、`spatial`）保存；记录 `at_seq`（覆盖到的最后一个日志序号）、HLC、组件状态的 schema 版本、可选 `lease_epoch` / `branch_id`、不透明的 payload 字节。每个组件只保留最近 `snapshots_kept` 份。
 - **两种 schema 版本，互不相干**：
   - 存档 schema 版本（整个数据库的表结构），存于数据库元数据；本切片定为 1。已发布的迁移不修改，出问题就新增版本（AGENTS.md §1.3）。
