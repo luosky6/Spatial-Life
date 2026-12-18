@@ -3,14 +3,14 @@
 > 状态：已冻结 · 更新：2026-12-18 · 关联：S01 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：T01～T11 全部完成（2026-12-18，分支 `claude/s01-impl-006891`，未合并）；AC-01～AC-16 由 `SpatialLife.Infrastructure.Tests` 102 项覆盖并全绿（约 20 s），AC-17 由 `make verify` 覆盖；待协调者验收。
-- 已定决定：S01-Q1～Q8 全部按推荐（spec §9）。
-- 性能基线（开发机：WD SN580 NVMe / btrfs，Release，1 万条，各 3 次）：`full` 批 100 写 205～228 ms、批 1000 写 108～110 ms；`normal` 批 100 写 98～103 ms、批 1000 写 86～87 ms；顺序读（每页 1000）20～25 ms。复现：`dotnet …StorageKillHarness.dll bench <db> 10000 <批> [full|normal]`（不要放在 tmpfs 上）。
-- 与 plan 草案的偏差（待协调者审核签名）：新增 `ISnapshotStore.LoadAll`（AC-12 的保留份数要能对 Mock 检验）、`EnvelopeValidator.IsJsonObject`、`Uuid7.Create/Parse/IsValid/RandA/ToByteArray`；SQLitePCLRaw 用 2.1.14（2.1.11 有高危漏洞 GHSA-2m69-gcr7-jv3q）。
-- 踩过的坑：`/tmp` 是 tmpfs，fsync 无代价，基准不能在那里跑；整库强杀 20 轮共用一库会涨到 80 万条，AC-13 改为每轮新文件。
+- 进度：T01～T11 完成；协调者审查的 3 条必须修、8 条建议修和 type 正则顺手项已全部修完（2026-12-18，分支 `claude/s01-impl-006891`，已合入 main d957864，未推送）。AC-01～AC-16 由 `SpatialLife.Infrastructure.Tests` 140 项覆盖全绿（约 23 s），AC-17 由 `make verify` 覆盖；待协调者复验。
+- 已定决定：S01-Q1～Q8 全部按推荐（spec §9）；审查修复 1（payload 规范化）与 8（HLC 下限计入快照）见“计划外改动”。
+- 性能基线（WD SN580 NVMe / btrfs，Release，1 万条，各 3 次）：审查前、机器空闲时 `full` 批 100 写 205～228 ms、批 1000 写 108～110 ms，`normal` 批 100 写 98～103 ms、批 1000 写 86～87 ms，顺序读 20～25 ms。审查修复后与修复前在同一负载下（load≈3～4）对比：写入多 25～50 ms（+15～25%，来自 payload 规范化与 `events_no_replace` 触发器），读取不变（约 27～35 ms）。复现：`dotnet …StorageKillHarness.dll bench <db> 10000 <批> [full|normal]`（不要放在 tmpfs 上）。
+- 与 plan 草案的偏差（待协调者审核签名）：Abstractions 新增 `ISnapshotStore.LoadAll`、`IStorage.MaxHlc`、`EnvelopeValidator.IsJsonObject`、`CanonicalJson`、`EventEnvelope.WithCanonicalPayload`、`StorageIOException`、`Uuid7.Create/IsValid/ToByteArray`；SQLitePCLRaw 用 2.1.14（2.1.11 有高危漏洞 GHSA-2m69-gcr7-jv3q）。
+- 交给后续切片：S02 打开存档后必须立即用 `IStorage.MaxHlc`（事件与保留快照中的最大 HLC）调用 `IHybridLogicalClock.Seed`，再发任何时间戳（审查修复 8，接线归 S02）。
+- 踩过的坑：`/tmp` 是 tmpfs，基准不能在那里跑；python-jsonschema 的 pattern 用 `re.search`，`$` 会放过末尾换行，`check_envelopes.py` 已按 ECMA-262 处理。
 - 未提交改动：无。
 - 阻塞：无。建议协调者补 ADR-0003（SQLite 绑定）。
-- 交给后续切片：S02 打开存档后必须立即用 `IStorage.MaxHlc`（事件与保留快照中的最大 HLC）调用 `IHybridLogicalClock.Seed`，再发任何时间戳（审查修复 8，接线归 S02）。
 - 待真机：Quest IL2CPP 加载、写入 / 查询、强杀 20 次归 SP10，步骤见 [sp10-handoff.md](sp10-handoff.md)。
 
 ## 任务清单
@@ -59,6 +59,7 @@
 | 2026-12-18 | S01 审查修复 11 | 强杀测试启动子进程时优先用环境变量 `DOTNET_HOST_PATH`（dotnet test 会设置），取不到再回退到 PATH 中的 `dotnet` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | `Ac13`、`Ac14` 通过（见本提交的 make verify） |
 | 2026-12-18 | S01 审查修复 12 | 从 Abstractions 删除没有调用方的 `Uuid7.RandA`、`Uuid7.Parse`；Mock 快照在保存和读取时都做防御性拷贝 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：Mock 失败，SQLite 通过）：`SnapshotPayloadIsNotSharedWithCaller` |
 | 2026-12-18 | S01 审查顺手项 | type 正则改为 `\\z` 结尾（.NET 的 `$` 会匹配末尾换行之前）；`check_envelopes.py` 的 pattern 按 ECMA-262 语义检查（结尾 `$` 视为 `\\Z`），两侧一致；新增非法样例 `type_trailing_newline`、`id_trailing_newline` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补样例（红：Python 两个都放行，C# 放行 type）；`Ac06_InvalidFixtureIsRejected`、`make check-envelopes` |
+| 2026-12-18 | S01 审查收尾 | 状态卡与 CHANGELOG 更新；修复前后同负载下的性能对比写入状态卡；`make verify` 全绿 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | spec 未改，状态保持“已冻结” |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
