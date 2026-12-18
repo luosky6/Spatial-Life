@@ -1,18 +1,18 @@
 # S02 运行时与配置 — 方案（plan）
 
-> 状态：讨论中 · 更新：2026-12-18 · 关联：S02、ADR-0002、ADR-0004 · 规格：`./spec.md`
+> 状态：已冻结 · 更新：2026-12-18 · 关联：S02、ADR-0002、ADR-0004 · 规格：`./spec.md`
 
 ## 1. 方案概述
 
-契约先行：先在 Abstractions 落地配置视图、密钥、运行时三组接口（§2，**待批准**），测试与实现随后并行。
+契约先行：先在 Abstractions 落地配置视图、密钥、运行时三组接口（§2，2026-12-18 已批准，S02-Q13），测试与实现随后并行。
 
 - **配置**（Infrastructure）：`IConfigSource` 给出各层的 YAML 文本 → YamlDotNet 节点树（不用反射，S02-Q2）→ 按 configuration.md §2 合并（覆盖层不得新增键）→ 自写的 JSON Schema 子集校验器（S02-Q3）逐 section 校验并汇总全部错误 → 得到不可变的配置树，以 `IConfigSection` 只读视图交给各模块。schema 与 defaults 的 JSON / YAML 文本也由 `IConfigSource` 提供，dotnet 中从仓库目录读取，Unity 中由宿主提供（打包方式在 SP10 确定）。
 - **密钥**（Infrastructure + Mock）：`SecretRef` 解析 `secret://group/name`；`EnvironmentSecretStore` 映射到 `SPATIALLIFE_SECRET_<GROUP>_<NAME>`；平台实现由宿主注入（S02-Q6）。只解析被选中的 Provider 引用的密钥（S02-Q7）。
 - **总线与调度**（Infrastructure）：单线程 `Pump` 模型（S02-Q9）。`Pump` 依次：收取后台结果 → 取最多 `max_events_per_pump` 个待处理事件，一次 `IEventLog.Append` 落盘 → 按发布顺序分发（重复事件不再分发）→ 在 `main_lane_budget_ms` 内执行主队列任务 → 检查快照定时。后台任务走线程池，带 `CancellationToken` 与超时（S02-Q10）。
 - **组装**（Runtime，S02-Q8）：手写组装根 `RuntimeHost`，启动顺序固定：加载配置 → 校验 → 解析密钥 → `IStorageFactory.Open()` → `IHybridLogicalClock.Seed(storage.MaxHlc)`（S01 交给 S02 的义务）→ 构造 Provider 与开启的模块 → 有状态组件恢复快照并回放 → 按顺序 `Start` → 进入 `Pump`。停止时逆序：停止接收 → 排空待处理事件 → 取消后台任务（最多等 `shutdown_timeout_ms`）→ 最终快照 → 逆序 `Stop` → 关闭存档。
-- 与 ADR 的关系：ADR-0002（YAML + JSON Schema，YamlDotNet）不变，S02 是其运行时落地；ADR-0004 的 Newtonsoft.Json 用于读取 schema 文件。S02-Q3 若选 A，建议协调者补一条 ADR（C# 端 schema 校验采用自写子集）。
+- 与 ADR 的关系：ADR-0002（YAML + JSON Schema，YamlDotNet）不变，S02 是其运行时落地；ADR-0004 的 Newtonsoft.Json 用于读取 schema 文件。S02-Q3 已定为自写子集校验器，建议协调者补一条 ADR（C# 端 schema 校验采用自写子集）。
 
-## 2. 契约先行（全部待批准，S02-Q13）
+## 2. 契约先行（已批准，S02-Q13）
 
 签名为草案；命名空间与 S01 一致（`SpatialLife.Abstractions.*`）。实现中如需增减，在 tasks.md 状态卡“与 plan 草案的偏差”中列出，由协调者审核。
 
@@ -126,7 +126,7 @@ public interface ILog
 
 `RuntimeHost` 本身（构造参数：`IConfigSource`、profile 名、数据目录、可选的平台 `ISecretStore`、`ILog` 输出端）放在 `SpatialLife.Runtime`，不进 Abstractions；Unity 只引用 Runtime 与 Abstractions（modules.md §2 规则 5），无需改 `module-dependencies.json`。
 
-### 2.4 schema 与配置的变化（待批准，S02-Q12）
+### 2.4 schema 与配置的变化（已批准，S02-Q12）
 
 `schema/config/runtime.schema.json` 新增（均为 required，`additionalProperties: false` 不变）：
 
@@ -137,9 +137,9 @@ public interface ILog
 | `runtime.scheduler.main_lane_budget_ms` | integer 1～100 | 8 |
 | `runtime.shutdown_timeout_ms` | integer 100～60000 | 3000 |
 
-不新增 `x-hot-reload`（S02-Q5 推荐 A）。不改事件 schema、存档格式与 S01 的存档版本。
+不新增 `x-hot-reload`（S02-Q5）。不改事件 schema、存档格式与 S01 的存档版本。
 
-### 2.5 新依赖（待批准，S02-Q2）
+### 2.5 新依赖（已批准，S02-Q2）
 
 | 包 | 许可证 | 用途 | 引用方 | 随包分发 |
 |---|---|---|---|---|
@@ -152,7 +152,7 @@ public interface ILog
 | `core/src/SpatialLife.Abstractions/{Config,Secrets,Runtime}/` | §2 契约 | core-dev（T1） | 否，最先做 |
 | `config/defaults/runtime.yaml`、`config/profiles/dev.yaml`、`schema/config/runtime.schema.json` | §2.4 | 主 Agent | 与契约并行 |
 | `core/Directory.Packages.props`、`THIRD_PARTY.md`、Infrastructure csproj / asmdef | §2.5 | 主 Agent | 与契约并行 |
-| `scripts/check_config.py` | 未加引号的 YAML 1.1 布尔词报错（S02-Q4 选 A 时） | 主 Agent | 与契约并行 |
+| `scripts/check_config.py` | 未加引号的 YAML 1.1 布尔词报错（S02-Q4，已批准） | 主 Agent | 与契约并行 |
 | `core/tests/SpatialLife.Runtime.Tests/`（新）、`core/tests/SpatialLife.RuntimeKillHarness/`（新，或扩展 S01 的 StorageKillHarness） | AC 测试（预期红） | test-author | 契约后，与 A～C 并行 |
 | A. `core/src/SpatialLife.Infrastructure/Config/` | `YamlConfigReader`、`ConfigMerger`、`SchemaValidator`（子集）、`ConfigTree`、`FileSystemConfigSource` | core-dev（T2） | 是 |
 | B. `core/src/SpatialLife.Infrastructure/Secrets/`、`core/src/SpatialLife.Providers.Mock/`（密钥部分） | `EnvironmentSecretStore`、`SecretRedactor`；`InMemorySecretStore` | core-dev（T2），需 Opus 审查 | 是 |
@@ -171,7 +171,7 @@ A、B、C 改的目录互不重叠（Mock 程序集中按文件分开：B 只加
 ## 5. 测试策略
 
 - AC-01～AC-16 全部为自动测试，时间由 `ManualClock` 驱动；后台任务的超时用可注入的计时源，避免依赖真实等待。
-- AC-01 用仓库真实配置；AC-02～AC-05 用测试项目内的覆盖样例。若 S02-Q4 选 A，同一组非法样例也交给 `check_config.py` 跑一遍（脚本加一个 `--fixtures` 参数，需批准），两端结论一致。
+- AC-01 用仓库真实配置；AC-02～AC-05 用测试项目内的覆盖样例。按 S02-Q4，同一组非法样例也交给 `check_config.py` 跑一遍（脚本加一个 `--fixtures` 参数，属于 Q4 已批准的脚本改动），两端结论一致。
 - AC-08 扫描日志、存档文件字节和异常消息中的特征串。
 - AC-14 进程级强杀沿用 S01 的做法（子进程报告提交数，`DOTNET_HOST_PATH` 启动）。
 - AC-17 由 `make verify` 覆盖。
