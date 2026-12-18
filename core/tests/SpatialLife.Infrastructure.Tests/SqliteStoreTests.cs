@@ -1,0 +1,193 @@
+using System;
+using System.Diagnostics;
+using System.IO;
+using SpatialLife.Abstractions.Storage;
+using SpatialLife.Infrastructure.Storage;
+using SpatialLife.Providers.Mock;
+using Xunit;
+
+namespace SpatialLife.Infrastructure.Tests;
+
+/// <summary>SQLite-only behaviour: triggers, schema version and migrations, corruption, locking.</summary>
+public class SqliteStoreTests : IDisposable
+{
+    private readonly ManualClock _clock = new(1_734_500_000_000);
+    private readonly DeterministicIdGenerator _ids;
+    private readonly TempDir _dir = new();
+    private readonly string _db;
+
+    public SqliteStoreTests()
+    {
+        _ids = new DeterministicIdGenerator(21, _clock);
+        _db = _dir.File("store.db");
+    }
+
+    public void Dispose() => _dir.Dispose();
+
+    private SqliteStorageFactory Factory(IStorageMigration[]? migrations = null, int busyMs = 5000, IntegrityCheckMode check = IntegrityCheckMode.Quick) =>
+        new(new SqliteStorageOptions(_db, busyTimeoutMs: busyMs, integrityCheckOnOpen: check), _ids, _clock, migrations);
+
+    private void CreateWithEvents(int count)
+    {
+        long wall = _clock.UtcNowMs;
+        using var s = Factory().Open();
+        for (int done = 0; done < count; done += 50)
+            s.Events.Append(Envelopes.Batch(_ids, ref wall, Math.Min(50, count - done), done));
+    }
+
+    // S01-AC-11
+    [Fact]
+    public void Ac11_DirectUpdateAndDeleteOnEventsFail()
+    {
+        CreateWithEvents(5);
+        using (var raw = new RawDb(_db))
+        {
+            Assert.NotEqual(0, raw.TryExec("UPDATE events SET type = 'x.y' WHERE seq = 1"));
+            Assert.NotEqual(0, raw.TryExec("DELETE FROM events WHERE seq = 2"));
+            Assert.NotEqual(0, raw.TryExec("DELETE FROM events"));
+            Assert.Equal(5, raw.Long("SELECT count(*) FROM events"));
+            Assert.Equal("test.counter_incremented", raw.Scalar("SELECT type FROM events WHERE seq = 1"));
+        }
+        using var s = Factory().Open();
+        Assert.Equal(5, s.Events.LastSeq);
+    }
+
+    // S01-AC-15: new file
+    [Fact]
+    public void Ac15_NewFileGetsVersion1AndNodeId()
+    {
+        Assert.False(File.Exists(_db));
+        using var s = Factory().Open();
+        Assert.Equal(1, s.Info.SchemaVersion);
+        Assert.True(s.Info.NodeId.IsValid);
+        Assert.Equal(_clock.UtcNowMs, s.Info.CreatedAtMs);
+    }
+
+    // S01-AC-15: version 1 reopens with the same node id
+    [Fact]
+    public void Ac15_Version1ReopensWithSameNodeId()
+    {
+        StorageInfo first;
+        using (var s = Factory().Open()) first = s.Info;
+        using (var raw = new RawDb(_db)) Assert.Equal(1, raw.Long("PRAGMA user_version"));
+        using (var s = Factory().Open())
+        {
+            Assert.Equal(1, s.Info.SchemaVersion);
+            Assert.Equal(first.NodeId, s.Info.NodeId);
+        }
+    }
+
+    // S01-AC-15: newer version is refused and the file is untouched
+    [Fact]
+    public void Ac15_NewerVersionIsRefusedWithoutTouchingFile()
+    {
+        CreateWithEvents(10);
+        using (var raw = new RawDb(_db)) raw.Exec("PRAGMA user_version = 9");
+        var before = Files.Sha256(_db);
+        var ex = Assert.Throws<StorageVersionTooNewException>(() => Factory().Open());
+        Assert.Equal(9, ex.FileVersion);
+        Assert.Equal(1, ex.SupportedVersion);
+        Assert.Equal(before, Files.Sha256(_db));
+    }
+
+    // S01-AC-15: registered migration 1 -> 2 runs
+    [Fact]
+    public void Ac15_MigrationRaisesVersion()
+    {
+        CreateWithEvents(3);
+        var factory = Factory(new IStorageMigration[] { new TestMigration(1, "CREATE TABLE extra (x INTEGER)") });
+        Assert.Equal(2, factory.SupportedSchemaVersion);
+        using (var s = factory.Open())
+        {
+            Assert.Equal(2, s.Info.SchemaVersion);
+            Assert.Equal(3, s.Events.LastSeq);
+        }
+        using var raw = new RawDb(_db);
+        Assert.Equal(2, raw.Long("PRAGMA user_version"));
+        Assert.Equal(1, raw.Long("SELECT count(*) FROM sqlite_master WHERE name = 'extra'"));
+    }
+
+    // S01-AC-15: failing migration rolls back
+    [Fact]
+    public void Ac15_FailingMigrationRollsBack()
+    {
+        CreateWithEvents(3);
+        var factory = Factory(new IStorageMigration[] { new TestMigration(1, "CREATE TABLE extra (x INTEGER)", fail: true) });
+        var ex = Assert.Throws<StorageMigrationException>(() => factory.Open());
+        Assert.Equal(1, ex.FromVersion);
+        using (var raw = new RawDb(_db))
+        {
+            Assert.Equal(1, raw.Long("PRAGMA user_version"));
+            Assert.Equal(0, raw.Long("SELECT count(*) FROM sqlite_master WHERE name = 'extra'"));
+        }
+        using var s = Factory().Open();
+        Assert.Equal(1, s.Info.SchemaVersion);
+        Assert.Equal(3, s.Events.LastSeq);
+    }
+
+    // S01-AC-16
+    [Theory]
+    [InlineData("header")]
+    [InlineData("truncated")]
+    [InlineData("garbage")]
+    public void Ac16_CorruptedFileIsRefusedWithoutTouchingIt(string damage)
+    {
+        CreateWithEvents(400);
+        byte[] bytes = File.ReadAllBytes(_db);
+        Assert.True(bytes.Length > 8 * 4096, "test store should span many pages");
+        switch (damage)
+        {
+            case "header":
+                for (int i = 0; i < 16; i++) bytes[i] = 0xAB;
+                break;
+            case "truncated":
+                Array.Resize(ref bytes, bytes.Length / 2);
+                break;
+            case "garbage":
+                new Random(5).NextBytes(bytes);
+                break;
+        }
+        File.WriteAllBytes(_db, bytes);
+        var before = Files.Sha256(_db);
+        Assert.Throws<StorageCorruptedException>(() => Factory().Open());
+        Assert.Equal(before, Files.Sha256(_db));
+        Assert.False(File.Exists(_db + "-wal") && new FileInfo(_db + "-wal").Length > 0);
+    }
+
+    // Spec §7: a store locked by another connection fails with a typed error after busy_timeout_ms.
+    [Fact]
+    public void LockedStoreThrowsBusyAfterTimeout()
+    {
+        CreateWithEvents(1);
+        using var s = Factory(busyMs: 200).Open();
+        using var raw = new RawDb(_db);
+        raw.Exec("BEGIN EXCLUSIVE");
+        long wall = _clock.UtcNowMs + 1000;
+        var sw = Stopwatch.StartNew();
+        Assert.Throws<StorageBusyException>(() => s.Events.Append(Envelopes.Batch(_ids, ref wall, 1)));
+        Assert.InRange(sw.ElapsedMilliseconds, 150, 5000);
+        raw.Exec("ROLLBACK");
+        Assert.Single(s.Events.Append(Envelopes.Batch(_ids, ref wall, 1)).Outcomes);
+    }
+
+    private sealed class TestMigration : IStorageMigration
+    {
+        private readonly string _sql;
+        private readonly bool _fail;
+
+        public TestMigration(int from, string sql, bool fail = false)
+        {
+            FromVersion = from;
+            _sql = sql;
+            _fail = fail;
+        }
+
+        public int FromVersion { get; }
+
+        public void Apply(IStorageMigrationContext context)
+        {
+            context.Execute(_sql);
+            if (_fail) throw new InvalidOperationException("test migration failure");
+        }
+    }
+}
