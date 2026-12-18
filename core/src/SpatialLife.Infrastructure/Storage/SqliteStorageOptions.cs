@@ -25,15 +25,18 @@ namespace SpatialLife.Infrastructure.Storage
         Full,
     }
 
-    /// <summary>Options for <see cref="SqliteStorageFactory"/>; values come from the <c>runtime.storage</c> config section.</summary>
+    /// <summary>
+    /// Options for <see cref="SqliteStorageFactory"/>. Every value comes from the <c>runtime.storage</c> config
+    /// section, so the constructor has no defaults (AGENTS.md rule 6).
+    /// </summary>
     public sealed class SqliteStorageOptions
     {
         public SqliteStorageOptions(
             string databasePath,
-            SqliteSynchronous synchronous = SqliteSynchronous.Full,
-            int busyTimeoutMs = 5000,
-            IntegrityCheckMode integrityCheckOnOpen = IntegrityCheckMode.Quick,
-            int snapshotsKept = 3)
+            SqliteSynchronous synchronous,
+            int busyTimeoutMs,
+            IntegrityCheckMode integrityCheckOnOpen,
+            int snapshotsKept)
         {
             if (string.IsNullOrEmpty(databasePath)) throw new ArgumentException("database path is required", nameof(databasePath));
             if (busyTimeoutMs < 0) throw new ArgumentOutOfRangeException(nameof(busyTimeoutMs), busyTimeoutMs, "must be >= 0");

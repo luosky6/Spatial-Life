@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using SpatialLife.Abstractions.Storage;
 using SpatialLife.Infrastructure.Storage;
 using SpatialLife.Providers.Mock;
@@ -25,7 +26,7 @@ public class SqliteStoreTests : IDisposable
     public void Dispose() => _dir.Dispose();
 
     private SqliteStorageFactory Factory(IStorageMigration[]? migrations = null, int busyMs = 5000, IntegrityCheckMode check = IntegrityCheckMode.Quick) =>
-        new(new SqliteStorageOptions(_db, busyTimeoutMs: busyMs, integrityCheckOnOpen: check), _ids, _clock, migrations);
+        new(new SqliteStorageOptions(_db, SqliteSynchronous.Full, busyMs, check, 3), _ids, _clock, migrations);
 
     private void CreateWithEvents(int count)
     {
@@ -33,6 +34,14 @@ public class SqliteStoreTests : IDisposable
         using var s = Factory().Open();
         for (int done = 0; done < count; done += 50)
             s.Events.Append(Envelopes.Batch(_ids, ref wall, Math.Min(50, count - done), done));
+    }
+
+    // Review fix 7 (AGENTS.md rule 6): every storage option comes from config; no hidden defaults.
+    [Fact]
+    public void StorageOptionsHaveNoDefaultValues()
+    {
+        var parameters = typeof(SqliteStorageOptions).GetConstructors().Single().GetParameters();
+        Assert.All(parameters, p => Assert.False(p.HasDefaultValue, p.Name + " has a default value"));
     }
 
     // S01-AC-11

@@ -101,7 +101,7 @@ public class KillTests : IDisposable
     private static IStorage Open(string db)
     {
         var clock = new SystemClock();
-        return new SqliteStorageFactory(new SqliteStorageOptions(db, integrityCheckOnOpen: IntegrityCheckMode.Full), new Uuid7Generator(clock), clock).Open();
+        return new SqliteStorageFactory(new SqliteStorageOptions(db, SqliteSynchronous.Full, 5000, IntegrityCheckMode.Full, 3), new Uuid7Generator(clock), clock).Open();
     }
 
     private static void AssertIntegrity(string db)

@@ -28,7 +28,7 @@ namespace SpatialLife.StorageKillHarness
             var clock = new SystemClock();
             var ids = new Uuid7Generator(clock);
             var hlc = new HybridLogicalClock(clock, 60_000);
-            var factory = new SqliteStorageFactory(new SqliteStorageOptions(args[1], sync), ids, clock);
+            var factory = new SqliteStorageFactory(new SqliteStorageOptions(args[1], sync, 5000, IntegrityCheckMode.Quick, 3), ids, clock);
             using (var storage = factory.Open())
             {
                 if (storage.Events.MaxHlc.HasValue) hlc.Seed(storage.Events.MaxHlc.Value);

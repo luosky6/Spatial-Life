@@ -318,7 +318,7 @@ public class InMemoryStorageContractTests : StorageContract
 public class SqliteStorageContractTests : StorageContract
 {
     protected override IStorageFactory CreateFactory(int snapshotsKept) =>
-        new SqliteStorageFactory(new SqliteStorageOptions(Dir.File("store.db"), snapshotsKept: snapshotsKept), Ids, Clock);
+        new SqliteStorageFactory(new SqliteStorageOptions(Dir.File("store.db"), SqliteSynchronous.Full, 5000, IntegrityCheckMode.Quick, snapshotsKept), Ids, Clock);
 }
 
 public class SqliteStorageContractNormalSyncTests : StorageContract

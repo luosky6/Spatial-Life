@@ -34,7 +34,9 @@ S01 只在 dotnet 下验收。本文写给 SP10：怎样把 `core/src` 接进 Un
 var clock = new SystemClock();
 var ids = new Uuid7Generator(clock);
 var hlc = new HybridLogicalClock(clock, 60000);
-var options = new SqliteStorageOptions(Path.Combine(Application.persistentDataPath, "sp10.db"));
+// 取值与 config/defaults/runtime.yaml 的 runtime.storage 一致；构造参数没有默认值，必须全部传入
+var options = new SqliteStorageOptions(Path.Combine(Application.persistentDataPath, "sp10.db"),
+    SqliteSynchronous.Full, 5000, IntegrityCheckMode.Quick, 3);
 using (var storage = new SqliteStorageFactory(options, ids, clock).Open())
 {
     if (storage.Events.MaxHlc.HasValue) hlc.Seed(storage.Events.MaxHlc.Value);
