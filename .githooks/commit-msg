@@ -2,5 +2,9 @@
 # Installed by `make setup` (git config core.hooksPath .githooks).
 # 1) commit message: ID prefix, no agent attribution  2) execution record present
 root="$(git rev-parse --show-toplevel)"
-python3 "$root/scripts/check_commit_msg.py" "$1" || exit 1
-exec python3 "$root/scripts/check_records.py" --staged "$1"
+# Windows: python3 may be missing or a Microsoft Store stub, so probe python3, python, py in turn.
+for py in python3 python py; do "$py" -c "import sys" >/dev/null 2>&1 && break; py=""; done
+[ -n "$py" ] || { echo "commit-msg: Python 3 not found" >&2; exit 1; }
+export PYTHONUTF8=1
+"$py" "$root/scripts/check_commit_msg.py" "$1" || exit 1
+exec "$py" "$root/scripts/check_records.py" --staged "$1"

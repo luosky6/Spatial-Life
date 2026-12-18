@@ -10,6 +10,10 @@ import re
 import subprocess
 import sys
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy code page
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
 BANNED = re.compile(
     r"(co-authored-by:.*(claude|anthropic|copilot|codex|openai|cursor|gemini|\bai\b|bot)"
     r"|generated with \[?claude|🤖 generated|noreply@anthropic\.com)",
@@ -32,11 +36,11 @@ def check(message: str, label: str) -> list[str]:
 
 def main() -> int:
     if len(sys.argv) == 3 and sys.argv[1] == "--range":
-        shas = subprocess.run(["git", "rev-list", sys.argv[2]], capture_output=True, text=True, check=True).stdout.split()
+        shas = subprocess.run(["git", "rev-list", sys.argv[2]], capture_output=True, text=True, encoding="utf-8", check=True).stdout.split()
         errors = []
         for sha in shas:
-            msg = subprocess.run(["git", "log", "-1", "--format=%B", sha], capture_output=True, text=True, check=True).stdout
-            who = subprocess.run(["git", "log", "-1", "--format=%an <%ae>%n%cn <%ce>", sha], capture_output=True, text=True, check=True).stdout
+            msg = subprocess.run(["git", "log", "-1", "--format=%B", sha], capture_output=True, text=True, encoding="utf-8", check=True).stdout
+            who = subprocess.run(["git", "log", "-1", "--format=%an <%ae>%n%cn <%ce>", sha], capture_output=True, text=True, encoding="utf-8", check=True).stdout
             errors += check(msg, sha[:8])
             if re.search(r"claude|anthropic|copilot|codex", who, re.IGNORECASE):
                 errors.append(f"{sha[:8]}: author/committer must be a human identity: {who.strip()!r}")

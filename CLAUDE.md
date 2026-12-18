@@ -1,10 +1,11 @@
 # CLAUDE.md
 
 @AGENTS.md
+@docs/handover/user-preferences.md
 
 ## Claude Code 专属补充
 
-以上守则对所有 Agent 生效。下面只补充 Claude Code 特有的用法，规则本身不在这里重复。
+以上守则和用户偏好对所有 Agent 生效。下面只补充 Claude Code 特有的用法，规则本身不在这里重复。
 
 - 角色卡和流程的权威版本在 [docs/agents/](docs/agents/README.md)，与 harness 无关。`.claude/agents/`、`.claude/commands/` 只是指向它们的薄适配层，修改时改 `docs/agents/`。
 - **能力档对照**：T1 = claude-opus-5-5，T2 = claude-sonnet-5-5，T3 = claude-haiku-5-5。harness 名称写 `claude-code`。

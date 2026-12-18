@@ -2,6 +2,9 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 CORE := core/SpatialLife.Core.slnx
+# Windows (Git Bash): python3 may be missing or a Store stub, so probe python3, python, py in turn.
+PY := $(shell for p in python3 python py; do $$p -c "import sys" >/dev/null 2>&1 && { echo $$p; break; }; done)
+export PYTHONUTF8 := 1
 
 .PHONY: help setup lint-docs check-config check-commits core-build core-test verify coord
 
@@ -14,7 +17,7 @@ setup: ## Enable repo git hooks (commit message + no agent attribution)
 	@command -v dotnet >/dev/null || echo "WARN: .NET SDK not installed (needed for core-build / core-test)"
 
 lint-docs: ## Check doc headers, names and relative links
-	python3 scripts/check_docs.py
+	$(PY) scripts/check_docs.py
 
 check-config: ## Validate config profiles and content packs against schema/
 	uv run -q scripts/check_config.py
@@ -22,11 +25,11 @@ check-config: ## Validate config profiles and content packs against schema/
 RANGE = $$(git merge-base HEAD origin/main 2>/dev/null || git rev-list --max-parents=0 HEAD)..HEAD
 
 check-commits: ## Check commits not yet on origin/main: IDs, no agent attribution, execution records
-	python3 scripts/check_commit_msg.py --range $(RANGE)
-	python3 scripts/check_records.py --range $(RANGE)
+	$(PY) scripts/check_commit_msg.py --range $(RANGE)
+	$(PY) scripts/check_records.py --range $(RANGE)
 
 coord: ## Show the cross-harness coordination channel (sessions, claims, open messages)
-	python3 scripts/coord.py status
+	$(PY) scripts/coord.py status
 
 core-build: ## Build the C# core
 	dotnet build $(CORE) -warnaserror
