@@ -4,6 +4,8 @@
 
 从 2026-12-18 起，项目全部在 Windows 上开发，Linux 端不再使用。GitHub 仓库 `luosky6/Spatial-Life` 是唯一的数据来源：Linux 上的工作都已推送，Windows 上 clone 后即可接手。
 
+**最快路径**：先按 §1 装好工具，用 Claude Code 打开一个空目录（如 `D:\dev`），发一句“clone https://github.com/luosky6/Spatial-Life.git 到 D:\dev\Spatial-Life，然后按仓库里的 docs/handover/windows-setup.md 完成 §2、§3”。完成后用 Claude Code 重新打开 `D:\dev\Spatial-Life`，按 §4 让它接手。
+
 ## 1. 安装工具
 
 在 PowerShell 中用 winget 安装（包名以 `winget search <名称>` 的结果为准；也可以去官网下载安装包）：
@@ -61,18 +63,50 @@ make coord
 
 ## 4. 让 Claude 接手
 
-1. 用 Claude Code 打开仓库目录。`CLAUDE.md` 会自动加载 `AGENTS.md` 和 [user-preferences.md](user-preferences.md)。
-2. 输入 `/takeover`：新主会话读交接卡和状态卡，用 5 行以内汇报进度与待决定事项。
-3. 新主会话登记为协调者：`python scripts/coord.py register --name main --harness claude-code --model claude-opus-5-5 --scope 协调与验收 --coordinator`。协调通道 `.coord/` 不进 git，Windows 上从空白开始。
-4. 第一次新开 worktree 会话时，Claude Desktop 可能要求先信任该仓库：在被启动的会话里点 **Trust repository**。
+1. 用 Claude Code 打开**仓库目录**（`D:\dev\Spatial-Life`），不要打开它的上级目录：这样 `CLAUDE.md` 才会自动加载 `AGENTS.md` 和 [user-preferences.md](user-preferences.md)。
+2. 把下面这段发给它：
 
-## 5. 迁移时留在 Linux 上、不会带过来的东西
+```text
+你来接手 SpatialLife 的主会话（协调者）。我已从 Linux 全部迁到 Windows。
+1. 按 docs/handover/windows-setup.md 检查初始化是否完成（钩子、git-lfs、提交身份、longpaths、autocrlf），缺的工具列给我装，不要自己装。
+2. 运行 make verify 和 make coord。Windows 兼容改动没在真机跑过，报错先告诉我原因和改法再修。
+3. 然后执行 /takeover，登记为协调者，用 5 行以内告诉我进度、下一步和需要我决定的事。
+```
+
+3. 第一次新开 worktree 会话时，Claude Desktop 可能要求先信任仓库：在被启动的会话里点 **Trust repository**，然后告诉协调者重新启动该会话。
+
+## 5. 工作逻辑与流程（交接核对清单）
+
+接手后的协调者按下面的方式工作；每一项的权威出处在右列，冲突时以出处为准。
+
+| 方面 | 做法 | 出处 |
+|---|---|---|
+| 角色分工 | 主会话是协调者，只派发、验收、合并，不亲自实现；用户负责真机验证和决策 | [user-preferences.md](user-preferences.md) §3 |
+| 派发 | 每个任务开一个新的 fresh 会话（独立 worktree 和分支），按能力档选模型，brief 写清只读文件、产出、停下来问的条件和收尾 | [dispatch.md](../agents/workflows/dispatch.md) §1 |
+| 验收 | 门禁脚本、改动范围、`make verify`、逐条 AC、冲突预检；高风险改动加 T1 只读审查；返工发回原会话 | [dispatch.md](../agents/workflows/dispatch.md) §2、[agent-collaboration.md](../architecture/agent-collaboration.md) §8 |
+| 合并与推送 | 合并前、推送前都先问用户；推送后确认 CI；清理 worktree 和已合并分支 | [dispatch.md](../agents/workflows/dispatch.md) §3 |
+| 决策 | 多项决策逐条给推荐、代价、待确认问题；用户的决定写回规格 §19、切片 spec §9 或 open-questions | [user-preferences.md](user-preferences.md) §2 |
+| 留档 | 每个改动在执行记录写 harness 和模型；docs 以外的改动没有记录会被钩子和 CI 拦截 | AGENTS.md 规则 11、[agent-collaboration.md](../architecture/agent-collaboration.md) §6 |
+| 通信 | 同 harness 用原生消息，结论用 `coord.py note` 留一行；跨 harness 只用 `coord.py` | AGENTS.md 规则 12 |
+| 真机 | Agent 写设备验证单（DT），用户执行并回报，再由 `/devtest` 写入记录 | [device-tests.md](device-tests.md)、`devtest` 流程 |
+| 交接 | 换主会话前 `/handoff`（更新交接卡、归档协调记录），新会话 `/takeover` | [handoff.md](../agents/workflows/handoff.md)、[takeover.md](../agents/workflows/takeover.md) |
+
+**当前状态与下一步**见 [main-session.md](main-session.md)：S01 已实现；下一步用户做 DT-001（Windows 版），协调者派 S02（起草规格用 T1，实现用 T2），之后 S05、S11 并行。
+
+**已经踩过的坑**（新会话不必再踩）：
+
+- YAML 1.1 会把 `off`、`on`、`yes`、`no` 解析成布尔值，配置枚举值用 `disabled` 之类（ADR-0002）。
+- 会话 worktree 在 `.claude/worktrees/` 下，文档检查已跳过它们。
+- 执行会话的 brief 写得越具体越省钱：只给文件和节号，不让它“先读一遍 docs”。
+- 已发布的存档 schema 不能改，只能新增迁移；存储相关改动合并前必须审查。
+
+## 6. 迁移时留在 Linux 上、不会带过来的东西
 
 - Agent 的本地记忆（`~/.claude`）：其中的偏好已整理进 [user-preferences.md](user-preferences.md)。
 - `.coord/` 协调通道的运行状态：只是临时状态；需要长期保留的部分已归档或写进交接卡。
 - 已合并分支的本地 worktree：内容都已在 `main` 上。
 
-## 6. Windows 上的注意事项
+## 7. Windows 上的注意事项
 
 - 在 Windows 安全中心为仓库目录（尤其 `unity/Library/`）添加排除项，可以明显加快 Unity 导入和编译。
 - Unity 工程只在 Windows 上打开，不要再从 Linux 挂载 NTFS 分区修改它。

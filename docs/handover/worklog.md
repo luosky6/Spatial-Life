@@ -16,3 +16,4 @@
 | 2026-12-17 | DOC | 验收并合并 SP00（DT-001、DT-002、实验脚本）与 S01 草稿；S01 规格冻结（Q1～Q8 按推荐），新增 Q-005；DT-001 改为依赖已批准 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：全部按推荐 |
 | 2026-12-18 | PLT | 迁移到 Windows 开发：脚本与提交钩子兼容 Windows（coord.py 文件锁、UTF-8 输出、Python 探测），文档检查跳过会话 worktree；新增用户偏好与 Windows 环境指南，CLAUDE.md 自动加载偏好；DT-001 改为 Windows 版；更新交接卡 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：全部转到 Windows 开发 |
 | 2026-12-18 | DOC | 验收并合并 S01 实现（AC-01～AC-17，Opus 审查 3 必须修 + 8 建议修已修复）；spec 补“内容相同”澄清，状态改为已实现；新增 ADR-0004（SQLitePCLRaw、Newtonsoft.Json） | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：修好后移交 Windows |
+| 2026-12-18 | DOC | 完善 Windows 交接：windows-setup 增加最快路径、接手提示词、工作逻辑与流程核对清单、踩坑清单；新增 dispatch 流程（派发、验收、合并、推送、清理）与 /dispatch 指令；takeover 读取用户偏好 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：直接用 windows-setup 交接 |

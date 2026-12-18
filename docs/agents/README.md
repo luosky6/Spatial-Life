@@ -9,14 +9,14 @@
 | 路径 | 内容 |
 |---|---|
 | [roles/](roles/) | 9 张角色卡：职责、能写的范围、能力档、回执格式 |
-| [workflows/](workflows/) | 5 个流程：takeover、handoff、slice、spike、devtest |
+| [workflows/](workflows/) | 6 个流程：takeover、handoff、dispatch、slice、spike、devtest |
 | [`scripts/coord.py`](../../scripts/coord.py) | 跨 harness 的 md 协调通道（登记、占用资源、消息、归档） |
 
 ## 2. 新会话开工的四步（任何 harness）
 
 1. **读规则**：`AGENTS.md`。Codex、Cursor、Copilot 等会自动读取；不会自动读取的 harness，按 §4 加一个入口文件。
 2. **登记**：`python3 scripts/coord.py register --name <会话名> --harness <harness> --model <模型 ID> --scope <切片或验证项>`。
-3. **找到要做的事**：协调者执行 [takeover](workflows/takeover.md)；执行者按协调者给的任务单，或执行 [slice](workflows/slice.md) / [spike](workflows/spike.md)。
+3. **找到要做的事**：协调者执行 [takeover](workflows/takeover.md)，之后按 [dispatch](workflows/dispatch.md) 派发与验收；执行者按协调者给的任务单，或执行 [slice](workflows/slice.md) / [spike](workflows/spike.md)。
 4. **留下记录**：每个改动都在执行记录中写一行，必须写明 harness 和模型，否则提交会被拦截（agent-collaboration.md §6）。
 
 harness 名称统一用小写短名：`claude-code`、`codex`、`cursor`、`copilot`、`gemini-cli`；模型写完整的模型 ID。
