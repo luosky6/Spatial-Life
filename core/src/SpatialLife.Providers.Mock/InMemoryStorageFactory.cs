@@ -124,6 +124,19 @@ namespace SpatialLife.Providers.Mock
             }
         }
 
+        private HlcTimestamp? StoreMaxHlc
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    var max = MaxHlc;
+                    foreach (var s in _snapshots) if (!max.HasValue || s.Hlc > max.Value) max = s.Hlc;
+                    return max;
+                }
+            }
+        }
+
         private void SaveSnapshot(Snapshot snapshot)
         {
             if (snapshot == null) throw new ArgumentNullException(nameof(snapshot));
@@ -165,6 +178,8 @@ namespace SpatialLife.Providers.Mock
             public IEventLog Events => this;
 
             public ISnapshotStore Snapshots => this;
+
+            HlcTimestamp? IStorage.MaxHlc { get { Check(); return _owner.StoreMaxHlc; } }
 
             public long LastSeq { get { Check(); return _owner.LastSeq; } }
 

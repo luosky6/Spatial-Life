@@ -204,9 +204,37 @@ public abstract class StorageContract : IDisposable
         using (var s = Factory.Open())
         {
             Assert.Equal(max, s.Events.MaxHlc);
+            Assert.Equal(max, s.MaxHlc);
             var hlc = new HybridLogicalClock(Clock, 60_000);
-            hlc.Seed(s.Events.MaxHlc!.Value);
+            hlc.Seed(s.MaxHlc!.Value);
             Assert.True(hlc.Now() > max);
+        }
+    }
+
+    // S01-AC-05 / review fix 8: the HLC floor also counts snapshots, whose HLC can exceed every event's.
+    [Fact]
+    public void Ac05_HlcFloorIncludesSnapshotHlc()
+    {
+        HlcTimestamp snapshotHlc;
+        using (var s = Factory.Open())
+        {
+            Assert.Null(s.MaxHlc);
+            var hlc = new HybridLogicalClock(Clock, 60_000);
+            s.Events.Append(new[] { Envelopes.Counter(Ids, hlc.Now(), 1), Envelopes.Counter(Ids, hlc.Now(), 2) });
+            Assert.Equal(s.Events.MaxHlc, s.MaxHlc);
+            Clock.Advance(3_600_000);
+            snapshotHlc = hlc.Now();
+            s.Snapshots.Save(new Snapshot(Ids.NewId(), "counter", 1, s.Events.LastSeq, snapshotHlc, new byte[] { 3 }));
+            Assert.Equal(snapshotHlc, s.MaxHlc);
+        }
+        Clock.Advance(-7_200_000); // back to before the events
+        using (var s = Factory.Open())
+        {
+            Assert.True(s.Events.MaxHlc < snapshotHlc);
+            Assert.Equal(snapshotHlc, s.MaxHlc);
+            var hlc = new HybridLogicalClock(Clock, 60_000);
+            hlc.Seed(s.MaxHlc!.Value);
+            Assert.True(hlc.Now() > snapshotHlc);
         }
     }
 

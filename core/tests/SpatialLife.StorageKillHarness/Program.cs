@@ -31,7 +31,7 @@ namespace SpatialLife.StorageKillHarness
             var factory = new SqliteStorageFactory(new SqliteStorageOptions(args[1], sync, 5000, IntegrityCheckMode.Quick, 3), ids, clock);
             using (var storage = factory.Open())
             {
-                if (storage.Events.MaxHlc.HasValue) hlc.Seed(storage.Events.MaxHlc.Value);
+                if (storage.MaxHlc.HasValue) hlc.Seed(storage.MaxHlc.Value);
                 Console.Out.WriteLine("READY");
                 Console.Out.Flush();
                 switch (mode)

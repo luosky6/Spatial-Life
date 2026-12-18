@@ -33,6 +33,7 @@ namespace SpatialLife.Infrastructure.Storage
         private readonly SqliteStatement _loadSnapshots;
         private long _lastSeq;
         private HlcTimestamp? _maxHlc;
+        private HlcTimestamp? _maxSnapshotHlc;
         private bool _disposed;
 
         public SqliteStorage(SqliteDb db, int snapshotsKept)
@@ -45,6 +46,7 @@ namespace SpatialLife.Infrastructure.Storage
             {
                 if (s.Step()) _maxHlc = new HlcTimestamp(s.Long(0), (int)s.Long(1));
             }
+            _maxSnapshotHlc = ReadMaxSnapshotHlc();
             _insertEvent = db.Prepare(
                 "INSERT INTO events (id, type, schema_version, hlc_wall_ms, hlc_counter, node, source, domain, lease_epoch, branch_id, correlation_id, payload) " +
                 "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)");
@@ -71,9 +73,25 @@ namespace SpatialLife.Infrastructure.Storage
             get { lock (_gate) { CheckOpen(); return _lastSeq; } }
         }
 
+        // IEventLog.MaxHlc: events only.
         public HlcTimestamp? MaxHlc
         {
             get { lock (_gate) { CheckOpen(); return _maxHlc; } }
+        }
+
+        // IStorage.MaxHlc: events and retained snapshots (review fix 8).
+        HlcTimestamp? IStorage.MaxHlc
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    CheckOpen();
+                    if (!_maxSnapshotHlc.HasValue) return _maxHlc;
+                    if (!_maxHlc.HasValue) return _maxSnapshotHlc;
+                    return _maxHlc.Value > _maxSnapshotHlc.Value ? _maxHlc : _maxSnapshotHlc;
+                }
+            }
         }
 
         public AppendResult Append(IReadOnlyList<EventEnvelope> batch)
@@ -181,6 +199,7 @@ namespace SpatialLife.Infrastructure.Storage
                         .Run();
                     _pruneSnapshots.Reset().Bind(1, snapshot.Component).Bind(2, snapshot.BranchId).Bind(3, _snapshotsKept).Run();
                     _db.Exec("COMMIT");
+                    _maxSnapshotHlc = ReadMaxSnapshotHlc(); // retention may have removed the previous maximum
                 }
                 catch
                 {
@@ -236,6 +255,14 @@ namespace SpatialLife.Infrastructure.Storage
                     s.Reset();
                 }
                 return list;
+            }
+        }
+
+        private HlcTimestamp? ReadMaxSnapshotHlc()
+        {
+            using (var s = _db.Prepare("SELECT hlc_wall_ms, hlc_counter FROM snapshots ORDER BY hlc_wall_ms DESC, hlc_counter DESC LIMIT 1"))
+            {
+                return s.Step() ? new HlcTimestamp(s.Long(0), (int)s.Long(1)) : (HlcTimestamp?)null;
             }
         }
 

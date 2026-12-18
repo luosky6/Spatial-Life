@@ -39,7 +39,7 @@ var options = new SqliteStorageOptions(Path.Combine(Application.persistentDataPa
     SqliteSynchronous.Full, 5000, IntegrityCheckMode.Quick, 3);
 using (var storage = new SqliteStorageFactory(options, ids, clock).Open())
 {
-    if (storage.Events.MaxHlc.HasValue) hlc.Seed(storage.Events.MaxHlc.Value);
+    if (storage.MaxHlc.HasValue) hlc.Seed(storage.MaxHlc.Value);
     // 在后台线程调用，不要放在 Update() 里
 }
 ```

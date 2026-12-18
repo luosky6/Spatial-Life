@@ -29,7 +29,7 @@ namespace SpatialLife.Abstractions.Storage
         /// <summary>Highest <c>seq</c> in the log; 0 when empty.</summary>
         long LastSeq { get; }
 
-        /// <summary>Largest HLC in the log (used to seed the clock after opening); null when empty.</summary>
+        /// <summary>Largest HLC among events; null when empty. To seed the clock use <see cref="IStorage.MaxHlc"/>, which also counts snapshots.</summary>
         HlcTimestamp? MaxHlc { get; }
     }
 

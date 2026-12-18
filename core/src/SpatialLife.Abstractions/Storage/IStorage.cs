@@ -1,5 +1,6 @@
 using System;
 using SpatialLife.Abstractions.Ids;
+using SpatialLife.Abstractions.Time;
 
 namespace SpatialLife.Abstractions.Storage
 {
@@ -7,6 +8,8 @@ namespace SpatialLife.Abstractions.Storage
     /// Opens the local store. Options (file path, durability, retention) are constructor arguments of the
     /// implementation. Opening creates a new store, migrates an older one inside a transaction, or refuses
     /// (<see cref="StorageVersionTooNewException"/>, <see cref="StorageCorruptedException"/>) without touching the file.
+    /// After opening, the caller must seed its <see cref="IHybridLogicalClock"/> with <see cref="IStorage.MaxHlc"/>
+    /// (when not null) before issuing timestamps, so they never go back across restarts.
     /// </summary>
     public interface IStorageFactory
     {
@@ -24,6 +27,13 @@ namespace SpatialLife.Abstractions.Storage
         IEventLog Events { get; }
 
         ISnapshotStore Snapshots { get; }
+
+        /// <summary>
+        /// Largest HLC in the store: over all events and all retained snapshots; null when both are empty.
+        /// Right after <see cref="IStorageFactory.Open"/> the caller must pass it to
+        /// <see cref="IHybridLogicalClock.Seed"/> (wiring belongs to the runtime, S02).
+        /// </summary>
+        HlcTimestamp? MaxHlc { get; }
     }
 
     /// <summary>Store metadata, fixed when the store is created (except <see cref="SchemaVersion"/>, which migrations raise).</summary>

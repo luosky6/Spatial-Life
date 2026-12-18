@@ -10,6 +10,7 @@
 - 踩过的坑：`/tmp` 是 tmpfs，fsync 无代价，基准不能在那里跑；整库强杀 20 轮共用一库会涨到 80 万条，AC-13 改为每轮新文件。
 - 未提交改动：无。
 - 阻塞：无。建议协调者补 ADR-0003（SQLite 绑定）。
+- 交给后续切片：S02 打开存档后必须立即用 `IStorage.MaxHlc`（事件与保留快照中的最大 HLC）调用 `IHybridLogicalClock.Seed`，再发任何时间戳（审查修复 8，接线归 S02）。
 - 待真机：Quest IL2CPP 加载、写入 / 查询、强杀 20 次归 SP10，步骤见 [sp10-handoff.md](sp10-handoff.md)。
 
 ## 任务清单
@@ -52,9 +53,11 @@
 | 2026-12-18 | S01 审查修复 5 | PreCheck 不再把所有错误包装成损坏：只有 SQLITE_CORRUPT / SQLITE_NOTADB 映射为 `StorageCorruptedException`；Abstractions 新增 `StorageIOException`，IOERR / CANTOPEN / PERM / READONLY / FULL / AUTH 映射为它，BUSY / LOCKED 仍为 `StorageBusyException` | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：抛出的是通用 StorageException）：`UnreadableFileIsAnIoErrorNotCorruption`（Unix 权限 000；Windows 与 root 下跳过） |
 | 2026-12-18 | S01 审查修复 6 | 主文件 0 字节但旁边有非空 -wal 时按损坏拒绝打开（`StorageCorruptedException`，不动任何文件），不再静默新建空存档；0 字节且无 -wal 仍视为新存档 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`Ac16_EmptyMainFileWithWalIsRefused`；另加 `EmptyMainFileWithoutWalBecomesNewStore` |
 | 2026-12-18 | S01 审查修复 7 | 去掉 `SqliteStorageOptions` 构造参数的默认值，调用方全部显式传入（规则 6）；更新测试、StorageKillHarness 与 sp10-handoff 示例 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`StorageOptionsHaveNoDefaultValues`（反射检查构造参数） |
+| 2026-12-18 | S01 审查修复 8 | HLC 下限计入快照：`IStorage.MaxHlc` = 事件与保留快照中的最大 HLC（Mock 与 SQLite 一致）；`IStorageFactory` / `IStorage` XML 文档写明打开后调用方必须用它 Seed HLC；StorageKillHarness 与 sp10-handoff 改用它；状态卡新增“交给后续切片” | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：无此成员）：`Ac05_HlcFloorIncludesSnapshotHlc`；`Ac05_HlcAfterReopenExceedsStoredMaxEvenIfClockWentBack` 改用 `IStorage.MaxHlc` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
 
 - 2026-12-18 · AC-13 强杀测试原先 20 轮共用一个库，库涨到约 80 万条后每轮全量复核使测试耗时约 50 s；改为每轮新文件（约 1 s/轮）。重开已有存档的路径由 AC-14（共用一个逐轮增长的库）覆盖。
 - 2026-12-18 · 审查修复 1（协调者决定，源自审查）：payload“内容相同”按规范形式判定——紧凑、数字 token 保留原文（`1.10` ≠ `1.1`，不丢精度）、字符串统一转义，规范化幂等；所有事件日志追加前规范化后存储和比较，`Deserialize` 产出同一形式。为让 Mock 与 SQLite 共用同一实现，规范化器放在 Abstractions（`CanonicalJson`，无依赖），而不是只放在 Infrastructure。
+- 2026-12-18 · 审查修复 8（协调者决定，源自审查）：HLC 下限由存储层提供，取事件和快照中的最大 HLC（`IStorage.MaxHlc`），快照的 HLC 也计入；打开后用它 Seed HLC 由调用方负责，接线归 S02。
