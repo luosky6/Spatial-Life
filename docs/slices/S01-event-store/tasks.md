@@ -54,6 +54,7 @@
 | 2026-12-18 | S01 审查修复 6 | 主文件 0 字节但旁边有非空 -wal 时按损坏拒绝打开（`StorageCorruptedException`，不动任何文件），不再静默新建空存档；0 字节且无 -wal 仍视为新存档 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`Ac16_EmptyMainFileWithWalIsRefused`；另加 `EmptyMainFileWithoutWalBecomesNewStore` |
 | 2026-12-18 | S01 审查修复 7 | 去掉 `SqliteStorageOptions` 构造参数的默认值，调用方全部显式传入（规则 6）；更新测试、StorageKillHarness 与 sp10-handoff 示例 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红）：`StorageOptionsHaveNoDefaultValues`（反射检查构造参数） |
 | 2026-12-18 | S01 审查修复 8 | HLC 下限计入快照：`IStorage.MaxHlc` = 事件与保留快照中的最大 HLC（Mock 与 SQLite 一致）；`IStorageFactory` / `IStorage` XML 文档写明打开后调用方必须用它 Seed HLC；StorageKillHarness 与 sp10-handoff 改用它；状态卡新增“交给后续切片” | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 先补测试（红：无此成员）：`Ac05_HlcFloorIncludesSnapshotHlc`；`Ac05_HlcAfterReopenExceedsStoredMaxEvenIfClockWentBack` 改用 `IStorage.MaxHlc` |
+| 2026-12-18 | S01 审查修复 9 | AC-13 逐条断言：每条事件 payload 的 index == seq - 1，且 seq 连续；`Workloads.ReadField` 公开供测试读取 payload 字段 | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 加强断言，对正确实现应为绿（已通过）；`Ac13_KilledDuringAppendKeepsWholeCommittedBatches` |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

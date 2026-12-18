@@ -156,12 +156,18 @@ namespace SpatialLife.StorageKillHarness
                 "BENCH events={0} batch={1} write_ms={2:F1} read_ms={3:F1} read_count={4}", count, batchSize, writeMs, readMs, read);
         }
 
-        private static long ReadIncrement(string payload)
+        private static long ReadIncrement(string payload) => ReadField(payload, "n");
+
+        /// <summary>
+        /// Integer field of a counter payload <c>{"index":&lt;i&gt;,"n":&lt;k&gt;}</c> as written by <see cref="CounterEvent"/>
+        /// (no JSON dependency here).
+        /// </summary>
+        public static long ReadField(string payload, string name)
         {
-            // Payload is {"index":<i>,"n":<k>} as written by CounterEvent; avoid a JSON dependency here.
-            int at = payload.IndexOf("\"n\":", StringComparison.Ordinal);
+            string key = "\"" + name + "\":";
+            int at = payload.IndexOf(key, StringComparison.Ordinal);
             if (at < 0) throw new InvalidDataException("unexpected payload");
-            int start = at + 4, end = start;
+            int start = at + key.Length, end = start;
             while (end < payload.Length && char.IsDigit(payload[end])) end++;
             return long.Parse(payload.Substring(start, end - start), CultureInfo.InvariantCulture);
         }

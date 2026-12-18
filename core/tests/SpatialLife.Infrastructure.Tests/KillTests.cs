@@ -48,7 +48,7 @@ public class KillTests : IDisposable
             long reported = RunAndKill(rng, "append", db, BatchSize.ToString(CultureInfo.InvariantCulture), out var lastLine);
             AssertIntegrity(db);
             using var s = Open(db);
-            long count = CountEvents(s.Events);
+            long count = CountEventsCheckingIndex(s.Events);
             _out.WriteLine($"#{i}: reported {reported}, stored {count} ({lastLine})");
             Assert.Equal(0, count % BatchSize);
             Assert.True(count >= reported, $"stored {count} < reported committed {reported}");
@@ -110,15 +110,21 @@ public class KillTests : IDisposable
         Assert.Equal("ok", raw.Scalar("PRAGMA integrity_check"));
     }
 
-    private static long CountEvents(IEventLog log)
+    /// <summary>Counts events and checks each one: the child writes index i as the (i+1)-th event, so index == seq - 1 (review fix 9).</summary>
+    private static long CountEventsCheckingIndex(IEventLog log)
     {
         long count = 0, seq = 0;
         while (true)
         {
             var page = log.ReadAfter(seq, 1000);
             if (page.Count == 0) return count;
-            count += page.Count;
-            seq = page[^1].Seq;
+            foreach (var e in page)
+            {
+                Assert.Equal(e.Seq - 1, Workloads.ReadField(e.Envelope.PayloadJson, "index"));
+                Assert.Equal(seq + 1, e.Seq);
+                seq = e.Seq;
+                count++;
+            }
         }
     }
 
