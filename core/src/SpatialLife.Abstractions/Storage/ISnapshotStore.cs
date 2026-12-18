@@ -34,6 +34,7 @@ namespace SpatialLife.Abstractions.Storage
             long? leaseEpoch = null,
             string? branchId = null)
         {
+            if (!id.IsValid) throw new ArgumentException("id must be a UUIDv7", nameof(id));
             if (string.IsNullOrEmpty(component)) throw new ArgumentException("component is required", nameof(component));
             if (schemaVersion < 1) throw new ArgumentOutOfRangeException(nameof(schemaVersion), schemaVersion, "must be >= 1");
             if (atSeq < 0) throw new ArgumentOutOfRangeException(nameof(atSeq), atSeq, "must be >= 0");

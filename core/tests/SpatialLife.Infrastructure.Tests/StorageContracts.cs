@@ -274,6 +274,15 @@ public abstract class StorageContract : IDisposable
         Assert.Equal(new byte[] { 43 }, s.Snapshots.LoadLatest("life", "branch-a")!.Payload);
     }
 
+    // Review fix 4: a snapshot needs a valid UUIDv7 id.
+    [Fact]
+    public void SnapshotWithInvalidIdIsRejected()
+    {
+        using var s = Factory.Open();
+        Assert.Throws<ArgumentException>(() => new Snapshot(default(Uuid7), "life", 1, 0, new HlcTimestamp(1, 0), new byte[] { 1 }));
+        Assert.Empty(s.Snapshots.LoadAll("life"));
+    }
+
     [Fact]
     public void StoreInfoIsStableAcrossOpens()
     {
