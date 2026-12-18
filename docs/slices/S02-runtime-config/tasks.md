@@ -3,19 +3,21 @@
 > 状态：已冻结 · 更新：2026-12-18 · 关联：S02 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：spec 已冻结（2026-12-18，分支 `claude/s02-spec-16bb1b`）；T00 完成，T01 起未开始。
+- 进度：spec 已冻结（2026-12-18，分支 `claude/s02-spec-16bb1b`）；T00 完成；T01 契约已落地（分支 `claude/s02-t01-contracts-fe4681`），待协调者审核签名；T02 起未开始。
 - 已定决定：S02-Q1～Q13 全部按推荐（用户 2026-12-18，spec §9）；Q2 YamlDotNet、Q4 改 `check_config.py`、Q12 新键与初稿值、Q13 plan §2 契约均已批准，在 T01～T03 落地。
 - 接手须知：S01 交给 S02 的义务——打开存档后先用 `IStorage.MaxHlc` 调用 `IHybridLogicalClock.Seed`，再发任何时间戳（由 `RuntimeHost` 负责，AC-10）。
+- 与 plan 草案的偏差（T01，待协调者审核）：① `ConfigError` 增加可选 `int? Line`（YAML 语法错误要指出行号，spec §7），构造参数 `(file, keyPath, message, line = null)`；② `ConfigException` 增加单条错误的构造函数，不保存内部异常（解析器异常可能引用文档原文）；③ `SecretRef` 增加 `IsValid`（`default` 为无效）、`Scheme` 常量、`IEquatable` 与 `==`/`!=`（用作字典键），`TryParse` 参数为 `string?`；④ `ISecretStore.TryResolve` 的 out 参数加 `[MaybeNullWhen(false)]`（可空分析）；⑤ `ConfigDocument`、`ConfigError`、`BackgroundResult`、`SecretUnavailableException` 补了构造函数与参数校验；⑥ 注释按 coding.md §1 用英文，而不是派发单要求的中文（coding.md 是权威出处，且与现有 Abstractions 一致）。
+- 补充的约定（plan 未写明，已写进 XML 注释）：`Publish`/`Enqueue`/`RunBackground` 可从任意线程调用，只入队；停止后抛 `InvalidOperationException`（spec §7“运行时已停止”）；`Publish` 对非法信封立即抛 `EnvelopeValidationException`；`Subscribe` 按 `Type` 的序数前缀匹配，空串匹配全部；`IModuleContext` 在构造模块前创建并由组装根传给模块构造函数，`RegisterStateful` 只在构造阶段（第一个 `Start` 之前）有效，之后抛 `InvalidOperationException`，重复 `ComponentId` 抛 `ArgumentException`；`RunBackground` 的 `onComplete` 恰好调用一次，超时/取消后到达的结果丢弃；`ILog.Write` 不抛异常。
 - 踩过的坑：无。
 - 未提交改动：无。
-- 阻塞：无，可以开始 T01。
+- 阻塞：无；T04～T07 可在协调者审核 T01 签名后开始。
 - 待真机：AC-18 归 SP10（台式机），步骤在 T10 写入 sp10-handoff.md。
 
 ## 任务清单
 按执行顺序排列，完成一项立即勾选。spec 冻结前不开始 T01 之后的任何任务。机器：nb = 笔记本，pc = 台式机。
 
 - [x] S02-T00 起草 spec / plan / tasks —— 角色：slice-planner · T1 · nb
-- [ ] S02-T01 契约：在 Abstractions 落地 plan §2.1～2.3 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · T1 · nb · 前置：Q13 · 关联：全部 AC
+- [x] S02-T01 契约：在 Abstractions 落地 plan §2.1～2.3 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · T1 · nb · 前置：Q13 · 关联：全部 AC
 - [ ] S02-T02 配置：plan §2.4 的新键、schema 与 `dev` 档覆盖 —— 完成标准：`make check-config` 通过 · 角色：主 Agent · T2 · nb · 前置：Q12 · **需 Opus 审查（schema）** · 可与 T01 并行
 - [ ] S02-T03 依赖登记：YamlDotNet（`Directory.Packages.props`、`THIRD_PARTY.md`、csproj、asmdef）；`check_config.py` 的 YAML 1.1 布尔词检查 —— 角色：主 Agent · T2 · nb · 前置：Q2、Q4 · 可与 T01 并行
 - [ ] S02-T04 AC 测试（预期红）：新建 `SpatialLife.Runtime.Tests` 与强杀子进程程序，覆盖 AC-01～AC-16 —— 角色：test-author · T2 · nb · 前置：T01 · 可与 T05～T07 并行（只改 `core/tests/`）
@@ -34,6 +36,7 @@
 |---|---|---|---|---|---|---|---|
 | 2026-12-18 | S02-T00 | 起草 spec / plan / tasks，列出 13 项待确认（S02-Q1～Q13） | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 只改文档，未动待批准文件 |
 | 2026-12-18 | S02-T00 | 写回用户决定（Q1～Q13 全部按推荐）并冻结 spec / plan / tasks；更新 slices/README 与 open-questions | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用户：全部按推荐；只改文档 |
+| 2026-12-18 | S02-T01 | 在 Abstractions 落地 plan §2.1～2.3：`Config/`（IConfigSection、IConfigSource、ConfigDocument、ConfigError、ConfigException）、`Secrets/`（SecretRef、ISecretStore、SecretUnavailableException）、`Runtime/`（IEventBus、IScheduler、BackgroundResult/Status、IModule、IModuleContext、IStatefulComponent、ILog、LogLevel） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 无实现、无测试；偏差见状态卡，待协调者审核 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
