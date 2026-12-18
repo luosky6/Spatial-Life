@@ -18,7 +18,7 @@
 
 | 机器 | 已装 | 没装 / 已知问题 |
 |---|---|---|
-| `nb` | Git、gh（已登录 luosky6）、uv、.NET SDK 10、make、Python 3.14（`C:\Users\Sky\dev-tools\python`）、Unity Hub 4.x（已激活个人许可证）、winget 1.30 | 不装 Unity 编辑器；核显用不了 Quest Link；Store 的 python 别名待用户关闭 |
+| `nb` | Git、gh（已登录 luosky6）、uv、.NET SDK 10、make、Python 3.14（`C:\Users\Sky\dev-tools\python`）、Unity Hub 4.x（已激活个人许可证）、winget 1.30 | 不装 Unity 编辑器；核显用不了 Quest Link |
 | `pc` | 待登记 | 待登记 |
 - 会话名带机器前缀（如 `nb-main`、`pc-s03-unity`），在执行记录和工作项表里一眼能看出在哪台机器上。
 

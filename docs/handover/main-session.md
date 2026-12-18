@@ -17,7 +17,6 @@
 
 - 笔记本 `nb` 只做不需要独显的轻量任务；**Unity 编辑器装在台式机上，笔记本不装**（用户 2026-12-18）。笔记本可用内存约 12.8 GB，执行会话同时最多 1～2 个。
 - Unity Hub 已自动升级到 4.x（MSIX 包），不再支持 `-- --headless` 命令；命令行安装和构建要用独立的 Unity CLI（`unity install` 等）。
-- 在笔记本上装 winget 时，系统重新启用了 Store 的 python 别名，`make` 会找不到 Python；用户关掉别名之前，用 `make verify PY=/c/Users/Sky/dev-tools/python/bin/python3`。
 
 ## 当前进度
 
@@ -37,5 +36,5 @@
 
 ## 等用户做的事
 
-- `nb`：在“设置 → 应用 → 高级应用设置 → 应用执行别名”中关掉 `python.exe` / `python3.exe`；第一次运行 `winget` 时接受源协议；Quest Link 安装器已经打开（核显大概率用不了 Link，可以装也可以取消）。
+- `nb`：第一次运行 `winget` 时接受源协议；Quest Link 安装器已经打开（核显大概率用不了 Link，可以装也可以取消）。
 - `pc`：按 [windows-setup.md](windows-setup.md) §1～§3 初始化，再用 §5.1 的提示词接入；在 Unity Hub 里安装 Unity 6000.3.31f1 和 Android 模块（Android Build Support、SDK & NDK Tools、OpenJDK），装 Quest Link 和 Meta Quest Developer Hub；登记 [machines.md](machines.md) §1 的配置；之后执行 DT-001。
