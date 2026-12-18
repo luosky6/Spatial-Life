@@ -26,7 +26,6 @@ Usage (python3 scripts/coord.py <command> ...):
 from __future__ import annotations
 
 import argparse
-import fcntl
 import re
 import subprocess
 import sys
@@ -34,12 +33,16 @@ from contextlib import contextmanager
 from datetime import datetime
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy code page
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
 TYPES = ["通知", "请求", "回复", "占用", "释放", "决定"]
 
 
 def repo_root() -> Path:
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                            capture_output=True, text=True, check=True).stdout.strip()
+                            capture_output=True, text=True, encoding="utf-8", check=True).stdout.strip()
     return Path(common).parent
 
 
@@ -55,12 +58,28 @@ def now() -> str:
 def locked():
     COORD.mkdir(exist_ok=True)
     (COORD / "inbox").mkdir(exist_ok=True)
-    with open(COORD / ".lock", "w") as fh:
-        fcntl.flock(fh, fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fh, fcntl.LOCK_UN)
+    with open(COORD / ".lock", "a+b") as fh:
+        if sys.platform == "win32":
+            import msvcrt
+            fh.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)  # retries for ~10 s, then raises
+                    break
+                except OSError:
+                    continue
+            try:
+                yield
+            finally:
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(fh, fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh, fcntl.LOCK_UN)
 
 
 def read(name: str) -> str:
@@ -111,7 +130,7 @@ def who(name: str) -> str:
 
 
 def current_branch() -> str:
-    return subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True).stdout.strip() or "-"
+    return subprocess.run(["git", "branch", "--show-current"], capture_output=True, text=True, encoding="utf-8").stdout.strip() or "-"
 
 
 # ---- commands -------------------------------------------------------------

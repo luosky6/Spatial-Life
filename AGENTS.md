@@ -1,6 +1,6 @@
 # AGENTS.md — 协作守则（所有 Agent 与人）
 
-> 状态：生效 · 更新：2026-12-17 · 适用：参与本仓库的所有编码 Agent（Claude、Codex、Cursor、Copilot 等）和人
+> 状态：生效 · 更新：2026-12-18 · 适用：参与本仓库的所有编码 Agent（Claude、Codex、Cursor、Copilot 等）和人
 
 本文件是仓库协作规则的**唯一权威出处**，与 harness 无关：Claude Code、Codex、Cursor、Copilot、Gemini CLI 等都遵守同一套。`CLAUDE.md` 通过引用本文件加载它，`CONTRIBUTING.md` 只放入口链接。**开工前先读 [docs/agents/README.md](docs/agents/README.md)**：如何登记会话、角色卡、流程、能力档。细节规范在下文链接的文档里；如果本文件与链接文档不一致，以链接文档为准，并修正本文件。
 
@@ -56,10 +56,11 @@ SpatialLife 是一个开源的空间智能体运行框架：在 Meta Quest 3 的
 ## 2. 开工前阅读顺序（只读当前任务需要的部分）
 
 1. 本文件（Claude 会自动加载）。
-2. [docs/agents/README.md](docs/agents/README.md)：用 `python3 scripts/coord.py register` 登记会话，并读自己的 `inbox`。
-3. 当前切片的 `docs/slices/<切片>/tasks.md` **状态卡**，再看同目录的 `spec.md`；做验证项时读 `docs/spikes/m0-plan.md` 里对应的一节。
-4. 任务单点名的规格章节、ADR、架构文档。**不要通读 `docs/`。**
-5. 命名以 [术语表](docs/domain/glossary.md) 为准。
+2. [用户偏好与协作方式](docs/handover/user-preferences.md)：用户的沟通、决策和验收要求（Claude 会自动加载）。
+3. [docs/agents/README.md](docs/agents/README.md)：用 `python3 scripts/coord.py register` 登记会话，并读自己的 `inbox`。
+4. 当前切片的 `docs/slices/<切片>/tasks.md` **状态卡**，再看同目录的 `spec.md`；做验证项时读 `docs/spikes/m0-plan.md` 里对应的一节。
+5. 任务单点名的规格章节、ADR、架构文档。**不要通读 `docs/`。**
+6. 命名以 [术语表](docs/domain/glossary.md) 为准。
 
 ## 3. 规范索引
 

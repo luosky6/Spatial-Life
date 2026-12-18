@@ -12,6 +12,10 @@ import re
 import sys
 from pathlib import Path
 
+if hasattr(sys.stdout, "reconfigure"):  # Windows consoles default to a legacy code page
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
+
 ROOT = Path(__file__).resolve().parent.parent
 SKIP_DIRS = {".git", "node_modules", "artifacts", "Library", "Temp", ".venv", "assets-local", "recordings"}
 UPPER_OK = {"README.md", "README.en.md", "CHANGELOG.md", "PROJECT_SPEC.md", "AGENTS.md", "CLAUDE.md",
@@ -22,7 +26,10 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)\s]+)\)")
 
 
 def md_files() -> list[Path]:
-    return [p for p in ROOT.rglob("*.md") if not SKIP_DIRS & set(p.relative_to(ROOT).parts)]
+    def skipped(p: Path) -> bool:
+        parts = p.relative_to(ROOT).parts
+        return bool(SKIP_DIRS & set(parts)) or parts[:2] == (".claude", "worktrees")  # session worktrees
+    return [p for p in ROOT.rglob("*.md") if not skipped(p)]
 
 
 def main() -> int:
