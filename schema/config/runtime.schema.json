@@ -8,12 +8,15 @@
   "required": [
     "agent_id",
     "clock",
+    "event_bus",
     "locale",
     "modules",
     "node_role",
     "observability",
     "pack",
     "scheduler",
+    "secrets",
+    "shutdown_timeout_ms",
     "storage"
   ],
   "properties": {
@@ -130,6 +133,7 @@
       "additionalProperties": false,
       "required": [
         "background_task_timeout_s",
+        "main_lane_budget_ms",
         "max_concurrent_background"
       ],
       "properties": {
@@ -140,6 +144,11 @@
         "max_concurrent_background": {
           "type": "integer",
           "minimum": 0
+        },
+        "main_lane_budget_ms": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
         }
       }
     },
@@ -168,6 +177,40 @@
           "type": "boolean"
         }
       }
+    },
+    "event_bus": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "max_events_per_pump"
+      ],
+      "properties": {
+        "max_events_per_pump": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10000
+        }
+      }
+    },
+    "secrets": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "store"
+      ],
+      "properties": {
+        "store": {
+          "enum": [
+            "platform",
+            "env"
+          ]
+        }
+      }
+    },
+    "shutdown_timeout_ms": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 60000
     }
   }
 }

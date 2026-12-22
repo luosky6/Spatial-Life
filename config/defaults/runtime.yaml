@@ -24,6 +24,12 @@ runtime:
   scheduler:
     background_task_timeout_s: 30
     max_concurrent_background: 2
+    main_lane_budget_ms: 8       # Main-thread time per Pump; Quest 72 Hz frame is ~13.9 ms, leave headroom for rendering. Draft (S02-Q12)
+  event_bus:
+    max_events_per_pump: 256     # Events dispatched per Pump call. Draft (S02-Q12)
+  secrets:
+    store: platform              # platform | env. dev profile uses env. Draft (S02-Q12)
+  shutdown_timeout_ms: 3000      # Max wait for graceful stop before giving up. Draft (S02-Q12)
   observability:
     log_level: info            # trace | debug | info | warn | error
     record_token_usage: true

@@ -24,7 +24,7 @@ namespace SpatialLife.Abstractions.Runtime
 
         /// <summary>
         /// Called once during shutdown, only for modules whose <see cref="Start"/> returned, after pending
-        /// events are drained and before the final snapshot. Should not throw; an exception is logged and
+        /// events are drained and background tasks cancelled, and after the final snapshot. Should not throw; an exception is logged and
         /// the remaining modules are still stopped.
         /// </summary>
         void Stop();

@@ -3,7 +3,7 @@
 > 状态：已冻结 · 更新：2026-12-18 · 关联：S02 · 规格：`./spec.md` · 方案：`./plan.md`
 
 ## 当前状态（每次停下前更新；跨会话交接只看这里）
-- 进度：spec 已冻结（2026-12-18，分支 `claude/s02-spec-16bb1b`）；T00 完成；T01 契约已落地（分支 `claude/s02-t01-contracts-fe4681`），待协调者审核签名；T02 起未开始。
+- 进度：spec 已冻结（2026-12-18，分支 `claude/s02-spec-16bb1b`）；T00 完成；T01 契约已落地（分支 `claude/s02-t01-contracts-fe4681`，协调者已审核）；T02 完成（分支 `claude/s02-t02-config-1436ec`，协调者已审核）；两者已合入本分支，T03～T07 由 s02-impl-a 执行中。
 - 已定决定：S02-Q1～Q13 全部按推荐（用户 2026-12-18，spec §9）；Q2 YamlDotNet、Q4 改 `check_config.py`、Q12 新键与初稿值、Q13 plan §2 契约均已批准，在 T01～T03 落地。
 - 接手须知：S01 交给 S02 的义务——打开存档后先用 `IStorage.MaxHlc` 调用 `IHybridLogicalClock.Seed`，再发任何时间戳（由 `RuntimeHost` 负责，AC-10）。
 - 与 plan 草案的偏差（T01，待协调者审核）：① `ConfigError` 增加可选 `int? Line`（YAML 语法错误要指出行号，spec §7），构造参数 `(file, keyPath, message, line = null)`；② `ConfigException` 增加单条错误的构造函数，不保存内部异常（解析器异常可能引用文档原文）；③ `SecretRef` 增加 `IsValid`（`default` 为无效）、`Scheme` 常量、`IEquatable` 与 `==`/`!=`（用作字典键），`TryParse` 参数为 `string?`；④ `ISecretStore.TryResolve` 的 out 参数加 `[MaybeNullWhen(false)]`（可空分析）；⑤ `ConfigDocument`、`ConfigError`、`BackgroundResult`、`SecretUnavailableException` 补了构造函数与参数校验；⑥ 注释按 coding.md §1 用英文，而不是派发单要求的中文（coding.md 是权威出处，且与现有 Abstractions 一致）。
@@ -18,7 +18,7 @@
 
 - [x] S02-T00 起草 spec / plan / tasks —— 角色：slice-planner · T1 · nb
 - [x] S02-T01 契约：在 Abstractions 落地 plan §2.1～2.3 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · T1 · nb · 前置：Q13 · 关联：全部 AC
-- [ ] S02-T02 配置：plan §2.4 的新键、schema 与 `dev` 档覆盖 —— 完成标准：`make check-config` 通过 · 角色：主 Agent · T2 · nb · 前置：Q12 · **需 Opus 审查（schema）** · 可与 T01 并行
+- [x] S02-T02 配置：plan §2.4 的新键、schema 与 `dev` 档覆盖 —— 完成标准：`make check-config` 通过 · 角色：主 Agent · T2 · nb · 前置：Q12 · **需 Opus 审查（schema）** · 可与 T01 并行
 - [ ] S02-T03 依赖登记：YamlDotNet（`Directory.Packages.props`、`THIRD_PARTY.md`、csproj、asmdef）；`check_config.py` 的 YAML 1.1 布尔词检查 —— 角色：主 Agent · T2 · nb · 前置：Q2、Q4 · 可与 T01 并行
 - [ ] S02-T04 AC 测试（预期红）：新建 `SpatialLife.Runtime.Tests` 与强杀子进程程序，覆盖 AC-01～AC-16 —— 角色：test-author · T2 · nb · 前置：T01 · 可与 T05～T07 并行（只改 `core/tests/`）
 - [ ] S02-T05 实现 A：配置加载、合并、schema 子集校验、`FileSystemConfigSource`、`InMemoryConfigSource` —— 完成标准：AC-01～AC-05 转绿 · 角色：core-dev · T2 · nb · 前置：T01、T03 · 改 `Infrastructure/Config/` 与 Mock 中对应文件 · 可并行
@@ -37,6 +37,8 @@
 | 2026-12-18 | S02-T00 | 起草 spec / plan / tasks，列出 13 项待确认（S02-Q1～Q13） | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 只改文档，未动待批准文件 |
 | 2026-12-18 | S02-T00 | 写回用户决定（Q1～Q13 全部按推荐）并冻结 spec / plan / tasks；更新 slices/README 与 open-questions | slice-planner | claude-code | claude-opus-5-5 | 完成 · 本提交 | 用户：全部按推荐；只改文档 |
 | 2026-12-18 | S02-T01 | 在 Abstractions 落地 plan §2.1～2.3：`Config/`（IConfigSection、IConfigSource、ConfigDocument、ConfigError、ConfigException）、`Secrets/`（SecretRef、ISecretStore、SecretUnavailableException）、`Runtime/`（IEventBus、IScheduler、BackgroundResult/Status、IModule、IModuleContext、IStatefulComponent、ILog、LogLevel） | core-dev | claude-code | claude-opus-5-5 | 完成 · 本提交 | 无实现、无测试；偏差见状态卡，待协调者审核 |
+| 2026-12-18 | S02-T02 | 新增 4 个 runtime 键（secrets.store、event_bus.max_events_per_pump、scheduler.main_lane_budget_ms、shutdown_timeout_ms）、schema 与 dev 档覆盖 | 主 Agent | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 默认值全为初稿（已并入 Q-004）；需 Opus 审查 schema |
+| 2026-12-22 | S02-T01 | 合并 T01/T02 分支；更正 `IModule.Stop` 注释顺序（最终快照之后、逆序 Stop、再关闭存档，与 spec §3 / plan §1 一致） | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 其余契约注释无同类说法 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
