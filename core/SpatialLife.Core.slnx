@@ -14,6 +14,7 @@
   <Folder Name="/tests/">
     <Project Path="tests/SpatialLife.ArchitectureTests/SpatialLife.ArchitectureTests.csproj" />
     <Project Path="tests/SpatialLife.Infrastructure.Tests/SpatialLife.Infrastructure.Tests.csproj" />
+    <Project Path="tests/SpatialLife.Runtime.Tests/SpatialLife.Runtime.Tests.csproj" />
     <Project Path="tests/SpatialLife.StorageKillHarness/SpatialLife.StorageKillHarness.csproj" />
   </Folder>
 </Solution>

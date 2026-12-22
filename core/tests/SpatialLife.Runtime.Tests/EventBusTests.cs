@@ -259,7 +259,7 @@ public class EventBusTests
                 Interlocked.Increment(ref done);
             })).ToArray();
             Spin.Until(() => Volatile.Read(ref done) == 4 && !bus.HasPending, () => bus.Pump());
-            Task.WaitAll(tasks);
+            Spin.Join(tasks);
             Assert.Equal(200, seen.Count);
             Assert.Equal(published.OrderBy(x => x), seen.OrderBy(x => x));
             Assert.Equal(200, seen.Distinct().Count());

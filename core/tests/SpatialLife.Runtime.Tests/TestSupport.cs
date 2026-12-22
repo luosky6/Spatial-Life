@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using SpatialLife.Abstractions.Config;
 using SpatialLife.Infrastructure.Config;
 
@@ -53,6 +54,13 @@ public static class Envelopes
 /// <summary>Polls a condition while pumping, bounded by a generous cap (thread scheduling only; no time-based assertions).</summary>
 public static class Spin
 {
+    /// <summary>Waits for tasks without the blocking calls xUnit's analyzer forbids; rethrows the first failure.</summary>
+    public static void Join(params System.Threading.Tasks.Task[] tasks)
+    {
+        Until(() => tasks.All(t => t.IsCompleted));
+        foreach (var t in tasks) if (t.IsFaulted) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(t.Exception!.InnerException!).Throw();
+    }
+
     public static void Until(Func<bool> condition, Action? step = null, int capMs = 20_000)
     {
         var sw = System.Diagnostics.Stopwatch.StartNew();

@@ -232,7 +232,7 @@ public class SchedulerTests
             clock.Advance(100);                                                     // deadline reached
             var racer = Task.Run(() => release.Set());                              // completion at the same moment
             s.Pump();
-            racer.Wait();
+            Spin.Join(racer);
             Spin.Until(() => results.Count >= 1, () => s.Pump());
             for (int k = 0; k < 10; k++) { s.Pump(); Thread.Yield(); }
             Assert.Equal(1, results.Count);
@@ -255,7 +255,7 @@ public class SchedulerTests
             started.Wait();
             var a = Task.Run(() => release.Set());
             var b = Task.Run(() => cts.Cancel());
-            Task.WaitAll(a, b);
+            Spin.Join(a, b);
             Spin.Until(() => results.Count >= 1, () => s.Pump());
             for (int k = 0; k < 10; k++) { s.Pump(); Thread.Yield(); }
             Assert.Equal(1, results.Count);
@@ -277,7 +277,7 @@ public class SchedulerTests
             Interlocked.Increment(ref done);
         })).ToArray();
         Spin.Until(() => Volatile.Read(ref done) == 4 && s.PendingMainQueue == 0, () => s.Pump());
-        Task.WaitAll(tasks);
+        Spin.Join(tasks);
         Assert.Equal(400, ran.Count);
         Assert.Equal(400, ran.Distinct().Count());
         Assert.All(threads, t => Assert.Equal(Environment.CurrentManagedThreadId, t));
