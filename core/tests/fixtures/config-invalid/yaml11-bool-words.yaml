@@ -1,0 +1,6 @@
+runtime:
+  modules:
+    spatial: off
+    world: No
+    life: YES
+    cognition: on

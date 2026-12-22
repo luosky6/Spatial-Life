@@ -1,0 +1,3 @@
+{
+  "errors": ["runtime.modules.cognition", "runtime.modules.life", "runtime.modules.spatial", "runtime.modules.world"]
+}

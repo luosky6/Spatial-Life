@@ -1,0 +1,13 @@
+runtime:
+  observability:
+    log_level: verbose
+  scheduler:
+    main_lane_budget_ms: 1000
+  modules:
+    spatial: "yes"
+  storage:
+    snapshot_interval_s: -1
+permissions:
+  virtual_assets:
+    respect_user_locks: false
+    create: maybe

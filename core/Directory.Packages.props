@@ -9,5 +9,7 @@
     <PackageVersion Include="SQLitePCLRaw.provider.e_sqlite3" Version="2.1.14" />
     <PackageVersion Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" />
     <PackageVersion Include="Newtonsoft.Json" Version="13.0.3" />
+    <!-- S02: YAML parsing (S02-Q2); approved 2026-12-18. 18.1.2 fixes GHSA-r5w3-c3gf-w53h. -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
   </ItemGroup>
 </Project>

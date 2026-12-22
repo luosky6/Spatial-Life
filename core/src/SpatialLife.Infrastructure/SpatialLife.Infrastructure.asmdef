@@ -11,7 +11,8 @@
     "precompiledReferences": [
         "Newtonsoft.Json.dll",
         "SQLitePCLRaw.core.dll",
-        "SQLitePCLRaw.provider.e_sqlite3.dll"
+        "SQLitePCLRaw.provider.e_sqlite3.dll",
+        "YamlDotNet.dll"
     ],
     "autoReferenced": true,
     "defineConstraints": [],

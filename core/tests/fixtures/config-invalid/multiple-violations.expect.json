@@ -1,0 +1,3 @@
+{
+  "errors": ["permissions.virtual_assets.create", "permissions.virtual_assets.respect_user_locks", "runtime.modules.spatial", "runtime.observability.log_level", "runtime.scheduler.main_lane_budget_ms", "runtime.storage.snapshot_interval_s"]
+}

@@ -1,0 +1,5 @@
+runtime:
+  observability:
+    verbose: true
+bogus:
+  x: 1
