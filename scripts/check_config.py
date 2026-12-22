@@ -81,6 +81,22 @@ def scan_scalars(node, path: str = ""):
             yield from scan_scalars(item, f"{path}[{i}]")
 
 
+def duplicate_keys(node, path: str = ""):
+    """Yield the key path of every repeated mapping key (PyYAML would silently keep the last one)."""
+    if isinstance(node, yaml.MappingNode):
+        seen: set[str] = set()
+        for k, v in node.value:
+            key = str(k.value) if isinstance(k, yaml.ScalarNode) else "?"
+            sub = f"{path}.{key}" if path else key
+            if key in seen:
+                yield sub
+            seen.add(key)
+            yield from duplicate_keys(v, sub)
+    elif isinstance(node, yaml.SequenceNode):
+        for i, item in enumerate(node.value):
+            yield from duplicate_keys(item, f"{path}[{i}]")
+
+
 def text_problems(text: str) -> list[tuple[str, str]]:
     """Key-path / message problems found by scanning scalars: YAML 1.1 bool words and
     secret-looking values. A YAML syntax error is reported with an empty key path."""
@@ -89,7 +105,7 @@ def text_problems(text: str) -> list[tuple[str, str]]:
     except yaml.YAMLError as e:
         mark = getattr(e, "problem_mark", None)
         return [("", f"YAML syntax error at line {mark.line + 1}" if mark else "YAML syntax error")]
-    out: list[tuple[str, str]] = []
+    out: list[tuple[str, str]] = [(p, "duplicate key") for p in (duplicate_keys(root) if root is not None else [])]
     for path, node in scan_scalars(root) if root is not None else []:
         if node.style is None and node.tag == "tag:yaml.org,2002:bool" and node.value.lower() in YAML11_BOOL_WORDS:
             out.append((path, f"unquoted '{node.value}' is a YAML 1.1 boolean; quote it or use another word"))
@@ -164,7 +180,7 @@ def main() -> int:
         if SECRET_LIKE.search(text):
             errors.append(f"{f.relative_to(ROOT)}: looks like a plaintext secret; use secret:// references")
         errors += [f"{f.relative_to(ROOT)}: {p or '<root>'}: {m}" for p, m in text_problems(text)
-                   if "YAML 1.1" in m]
+                   if "YAML 1.1" in m or m == "duplicate key"]
 
     defaults: dict = {}
     for f in sorted((ROOT / "config/defaults").glob("*.yaml")):

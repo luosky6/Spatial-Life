@@ -20,7 +20,7 @@ public class ConfigTests
 
     private static InMemoryConfigSource Tiny(string? profile = null, string? local = null, string? schema = null) =>
         new(
-            defaults: new[] { new ConfigDocument("t.yaml", "t:\n  a: 1\n  s: x\n  list: [1, 2, 3]\n  obj:\n    p: 1\n    q: 2\n") },
+            defaults: new[] { new ConfigDocument("t.yaml", "t:\n  a: 1\n  s: x\n  list: [a, b, c]\n  obj:\n    p: 1\n    q: 2\n") },
             schemas: new Dictionary<string, string> { ["t"] = schema ?? TinySchema },
             profiles: profile == null ? null : new Dictionary<string, ConfigDocument> { ["p"] = new ConfigDocument("p.yaml", profile) },
             local: local == null ? null : new ConfigDocument("local.yaml", local));
@@ -29,7 +29,7 @@ public class ConfigTests
       ""type"": ""object"", ""additionalProperties"": false, ""required"": [""a"", ""s"", ""list"", ""obj""],
       ""properties"": {
         ""a"": {""type"": ""integer"", ""minimum"": 0}, ""s"": {""type"": ""string""},
-        ""list"": {""type"": ""array"", ""items"": {""type"": ""integer""}},
+        ""list"": {""type"": ""array"", ""items"": {""type"": ""string""}},
         ""obj"": {""type"": ""object"", ""additionalProperties"": false, ""required"": [""p"", ""q""],
           ""properties"": {""p"": {""type"": ""integer""}, ""q"": {""type"": ""integer""}}}}}";
 
@@ -73,10 +73,10 @@ public class ConfigTests
     [Fact]
     public void Ac01_ObjectsMergeDeeplyScalarsAndArraysReplace()
     {
-        var tree = ConfigLoader.Load(Tiny(profile: "t:\n  list: [9]\n  obj:\n    q: 20\n", local: "t:\n  a: 5\n"), "p").Section("t");
+        var tree = ConfigLoader.Load(Tiny(profile: "t:\n  list: [z]\n  obj:\n    q: 20\n", local: "t:\n  a: 5\n"), "p").Section("t");
         Assert.Equal(5, tree.GetInt("a"));                         // local replaces default scalar
         Assert.Equal("x", tree.GetString("s"));                    // untouched key survives
-        Assert.Equal(new[] { "9" }, tree.GetStringList("list").ToArray()); // array replaced as a whole
+        Assert.Equal(new[] { "z" }, tree.GetStringList("list").ToArray()); // array replaced as a whole
         Assert.Equal(1, tree.GetInt("obj.p"));                     // sibling keys kept (deep merge)
         Assert.Equal(20, tree.GetInt("obj.q"));
     }
@@ -229,8 +229,8 @@ public class ConfigTests
     [InlineData("off")] [InlineData("Off")] [InlineData("OFF")] [InlineData("on")] [InlineData("yes")] [InlineData("No")]
     public void Ac05_EveryCaseVariantIsRejectedButQuotedFormsAreStrings(string word)
     {
-        Assert.Throws<ConfigException>(() => ConfigLoader.Load(Tiny(local: $"t:\n  s: {word}\n"), "p"));
-        Assert.Equal(word, ConfigLoader.Load(Tiny(local: $"t:\n  s: \"{word}\"\n"), "p").Section("t").GetString("s"));
+        Assert.Throws<ConfigException>(() => ConfigLoader.Load(Tiny(local: $"t:\n  s: {word}\n"), null));
+        Assert.Equal(word, ConfigLoader.Load(Tiny(local: $"t:\n  s: \"{word}\"\n"), null).Section("t").GetString("s"));
     }
 
     [Fact]
@@ -238,6 +238,41 @@ public class ConfigTests
     {
         var ok = ConfigLoader.Load(new RepoConfigSource("runtime:\n  modules:\n    spatial: false\n"), "dev");
         Assert.False(ok.Section("runtime").GetBool("modules.spatial"));
+    }
+
+    // ---- YAML reader hardening ----
+
+    [Theory]
+    [InlineData("t:\n  s: &a x\n")]                       // anchor
+    [InlineData("t:\n  s: *a\n")]                         // alias
+    [InlineData("t:\n  s: !!str x\n")]                    // tag
+    [InlineData("t:\n  s: x\n---\nt:\n  s: y\n")]        // second document
+    [InlineData("- a\n- b\n")]                            // not a mapping
+    [InlineData("t:\n  ? [a, b]\n  : c\n")]              // non-scalar key
+    public void YamlFeaturesWeDoNotSupportAreErrors(string text)
+    {
+        Assert.Throws<ConfigException>(() => ConfigLoader.Load(Tiny(local: text), null));
+    }
+
+    [Fact]
+    public void VeryDeepNestingIsRejectedInsteadOfOverflowingTheStack()
+    {
+        var text = string.Concat(Enumerable.Repeat("[", 500)) + string.Concat(Enumerable.Repeat("]", 500));
+        Assert.Throws<ConfigException>(() => ConfigLoader.Load(Tiny(local: "t:\n  list: " + text + "\n"), null));
+    }
+
+    [Fact]
+    public void EmptyLocalFileIsFineAndNumbersResolveLikeYamlCore()
+    {
+        var t = ConfigLoader.Load(Tiny(local: "# nothing here\n"), null).Section("t");
+        Assert.Equal(1, t.GetInt("a"));
+        var n = ConfigLoader.Load(new InMemoryConfigSource(
+            new[] { new ConfigDocument("n.yaml", "n:\n  i: -3\n  f: 1.5\n  e: 2.5e2\n  s: 007\n") },
+            new Dictionary<string, string> { ["n"] = "{\"type\": \"object\"}" }), null).Section("n");
+        Assert.Equal(-3, n.GetInt("i"));
+        Assert.Equal(1.5, n.GetNumber("f"));
+        Assert.Equal(250.0, n.GetNumber("e"));
+        Assert.Equal("007", n.GetString("s"));        // leading zero is not an integer here (YAML 1.1 would call it octal)
     }
 
     // ---- shared invalid samples: C# and scripts/check_config.py --fixtures must agree ----
