@@ -10,7 +10,7 @@
 - Unity / C# 水平为“用过”：估算和计划要留学习余量；涉及 Unity Editor 的步骤写成能照着做的操作单。
 - 沟通用**中文**。
 - 实际使用环境在国内；开发环境以后可能在海外。
-- **开发机：从 2026-12-18 起全部在 Windows 上开发**（双系统中的 Windows；Linux 端不再使用）。设置见 [windows-setup.md](windows-setup.md)。
+- **开发机**：2026-12-18 起以 Windows 为主（设置见 [windows-setup.md](windows-setup.md)）；2026-12-22 起笔记本暂时在 Linux 上做不需要 Unity 和头显的切片，做完再交接回 Windows。机器分工见 [machines.md](machines.md)。
 - **两台开发机**（2026-12-18 决定）：笔记本做 core、文档和 Agent 协调；台式机做 Unity、APK 构建和真机验证。不同机器上是不同的 Agent 会话，只通过 GitHub 共享状态。分工、当前协调者和资源占用见 [machines.md](machines.md)。不需要独显的轻量任务都在笔记本上做。
 - **切换协调者要让影响降到最低**：handoff 时把会影响任务的上下文（决定、偏好、本地记忆、隐性上下文、等用户的事）全部写进仓库，新会话只读仓库就能接上。
 

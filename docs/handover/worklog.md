@@ -18,3 +18,4 @@
 | 2026-12-18 | DOC | 验收并合并 S01 实现（AC-01～AC-17，Opus 审查 3 必须修 + 8 建议修已修复）；spec 补“内容相同”澄清，状态改为已实现；新增 ADR-0004（SQLitePCLRaw、Newtonsoft.Json） | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：修好后移交 Windows |
 | 2026-12-18 | DOC | 完善 Windows 交接：windows-setup 增加最快路径、接手提示词、工作逻辑与流程核对清单、踩坑清单；新增 dispatch 流程（派发、验收、合并、推送、清理）与 /dispatch 指令；takeover 读取用户偏好 | 主 Agent | claude-code | claude-opus-5-5 | 本提交 | 用户：直接用 windows-setup 交接 |
 | 2026-12-18 | DOC | 双机分工与按工作项交接：新增 machines.md（机器分工、当前协调者、跨机器资源占用）；交接卡加“进行中的工作项”表；handoff / takeover / dispatch / slice、agent-collaboration §3.2 §3.6 §7、用户偏好（工作分支可直接推送）、windows-setup §5.1 台式机接入；handoff 增加“上下文落盘”（决定、偏好、本地记忆、隐性上下文、等用户的事），交接卡加“接手须知”“等用户做的事”，machines.md 加环境状态；Unity 编辑器改到台式机安装；修正 S01 状态卡过时描述 | nb-main | claude-code | claude-opus-5-5 | 本提交 | 用户：双机方案全部按推荐；handoff 尽量落盘记忆；Unity 去台式机装 |
+| 2026-12-22 | DOC | 协调者换到笔记本的 Linux 系统；审核 S02 的 T01（一处注释需改）、T02；更新机器分工与交接卡 | 主 Agent | claude-code | claude-opus-5-6 | 本提交 | 用户：协调者换到 Linux，开始做 S02 |
