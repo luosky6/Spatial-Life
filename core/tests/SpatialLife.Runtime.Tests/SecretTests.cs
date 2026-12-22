@@ -65,7 +65,7 @@ public class SecretTests
     {
         var store = Env();
         var ex = Assert.Throws<ArgumentException>(() => store.Resolve(text));
-        Assert.DoesNotContain(text.Length > 3 ? text : "\u0001", ex.Message);
+        if (text.Length > 0) Assert.DoesNotContain(text, ex.Message);
     }
 
     [Fact]

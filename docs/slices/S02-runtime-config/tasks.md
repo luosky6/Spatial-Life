@@ -22,7 +22,7 @@
 - [x] S02-T03 依赖登记：YamlDotNet（`Directory.Packages.props`、`THIRD_PARTY.md`、csproj、asmdef）；`check_config.py` 的 YAML 1.1 布尔词检查 —— 角色：主 Agent · T2 · nb · 前置：Q2、Q4 · 可与 T01 并行
 - [ ] S02-T04（部分完成：AC-01～06、08 脱敏部分、11、12 的测试已写，AC-07、08 全链路、09、10、13～16 留给 T08；完成标准与实现落地后才加入 slnx）AC 测试（预期红）：新建 `SpatialLife.Runtime.Tests` 与强杀子进程程序，覆盖 AC-01～AC-16 —— 角色：test-author · T2 · nb · 前置：T01 · 可与 T05～T07 并行（只改 `core/tests/`）
 - [x] S02-T05 实现 A：配置加载、合并、schema 子集校验、`FileSystemConfigSource`、`InMemoryConfigSource` —— 完成标准：AC-01～AC-05 转绿 · 角色：core-dev · T2 · nb · 前置：T01、T03 · 改 `Infrastructure/Config/` 与 Mock 中对应文件 · 可并行
-- [ ] S02-T06 实现 B：`EnvironmentSecretStore`、日志脱敏、`InMemorySecretStore` —— 完成标准：AC-06、AC-08（脱敏部分）转绿 · 角色：core-dev · T2 · nb · 前置：T01 · 改 `Infrastructure/Secrets/` 与 Mock 中对应文件 · **需 Opus 审查（隐私 / 密钥）** · 可并行
+- [x] S02-T06 实现 B：`EnvironmentSecretStore`、日志脱敏、`InMemorySecretStore` —— 完成标准：AC-06、AC-08（脱敏部分）转绿 · 角色：core-dev · T2 · nb · 前置：T01 · 改 `Infrastructure/Secrets/` 与 Mock 中对应文件 · **需 Opus 审查（隐私 / 密钥）** · 可并行
 - [ ] S02-T07 实现 C：`EventBus`、`Scheduler`、快照定时、日志输出端、`RecordingLog` —— 完成标准：AC-11、AC-12 转绿 · 角色：core-dev · T2 · nb · 前置：T01 · 改 `Infrastructure/{Runtime,Observability}/` 与 Mock 中对应文件 · 可并行
 - [ ] S02-T08 实现 D：`RuntimeHost` 组装根（启动 / 恢复 / 停止顺序、HLC 播种）、`RuntimeOptions` / `ProvidersOptions`、五个引擎占位模块 —— 完成标准：AC-07～AC-10、AC-13～AC-16 转绿 · 角色：core-dev · T1 · nb · 前置：T05～T07 · **需 Opus 审查（存档打开、快照恢复、密钥接线）**
 - [ ] S02-T09 架构与配置检查：`make verify` 全绿（AC-17）；按 Q3 建议协调者补 ADR（C# 端 schema 子集校验） —— 角色：主 Agent · T2 · nb
@@ -42,6 +42,7 @@
 | 2026-12-22 | S02-T03 | YamlDotNet 18.1.2 登记（Directory.Packages.props、THIRD_PARTY.md、Infrastructure csproj / asmdef）；`check_config.py` 增加未加引号 YAML 1.1 布尔词检查与 `--fixtures`；新增共享非法样例 `core/tests/fixtures/config-invalid/` | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 18.1.2 已修复唯一已知公告 GHSA-r5w3-c3gf-w53h |
 | 2026-12-22 | S02-T04 | 新建 `SpatialLife.Runtime.Tests`（暂不加入 slnx）：ConfigTests（AC-01～05 + 共享非法样例）、SecretTests（AC-06、AC-08 脱敏部分）、EventBusTests（AC-11 + 追加失败）、SchedulerTests（AC-12 + 竞态 + 快照定时）；全部预期红（实现类型尚不存在，编译失败） | test-author | claude-code | claude-sonnet-5-5 | 部分完成 · 本提交 | 依赖 RuntimeHost 的 AC 留给 T08 |
 | 2026-12-22 | S02-T05 | 配置加载：`ConfigLoader`、`YamlConfigReader`（YamlDotNet 解析事件，拒绝锚点/别名/标签/重复键/多文档/过深嵌套）、`FileScanner`、`SchemaValidator`（子集，遇未支持关键字报错，汇总全部错误）、`FileSystemConfigSource`、Mock 的 `InMemoryConfigSource`；`check_config.py` 增加重复键检查；ConfigTests 44 项全绿 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 测试项目尚未并入 slnx（T07 完成后再并入） |
+| 2026-12-22 | S02-T06 | 密钥：`EnvironmentSecretStore`（`SPATIALLIFE_SECRET_<GROUP>_<NAME>`，`. - _` 均映射为 `_`，不同引用映射到同名变量时抛错并提供 `FindCollisions`）、`SecretStoreExtensions.Resolve`、`SecretRedactor`、`RedactingSecretStore`、`Log`（整条日志含各层异常脱敏）；Mock 的 `InMemorySecretStore`、`RecordingLog`；SecretTests 21 项全绿 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 需 Opus 审查（隐私 / 密钥）；RecordingLog 提前到本提交，因为测试要用 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
