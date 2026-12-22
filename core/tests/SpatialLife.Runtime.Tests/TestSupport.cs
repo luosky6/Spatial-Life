@@ -1,0 +1,66 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using SpatialLife.Abstractions.Config;
+using SpatialLife.Infrastructure.Config;
+
+namespace SpatialLife.Runtime.Tests;
+
+/// <summary>Locations in the repository.</summary>
+public static class Repo
+{
+    public static readonly string CoreDir = FindCoreDir();
+    public static readonly string RootDir = Path.GetDirectoryName(CoreDir)!;
+    public static string ConfigFixtures => Path.Combine(CoreDir, "tests", "fixtures", "config-invalid");
+
+    private static string FindCoreDir()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir != null && !File.Exists(Path.Combine(dir.FullName, "module-dependencies.json")))
+            dir = dir.Parent;
+        return dir?.FullName ?? throw new InvalidOperationException("core/module-dependencies.json not found");
+    }
+}
+
+/// <summary>The repository's real config, with the local layer replaced by test text (or removed).</summary>
+public sealed class RepoConfigSource : IConfigSource
+{
+    private readonly FileSystemConfigSource _inner = new(Repo.RootDir);
+    private readonly ConfigDocument? _local;
+
+    public RepoConfigSource(string? localYaml = null, string localName = "local.yaml")
+    {
+        _local = localYaml == null ? null : new ConfigDocument(localName, localYaml);
+    }
+
+    public IReadOnlyList<ConfigDocument> Defaults() => _inner.Defaults();
+    public ConfigDocument? Profile(string name) => _inner.Profile(name);
+    public ConfigDocument? Local() => _local;
+    public string? Schema(string section) => _inner.Schema(section);
+}
+
+public static class Envelopes
+{
+    public const string Node = "01936f3c-7000-7000-8000-000000000001";
+
+    public static SpatialLife.Abstractions.Events.EventEnvelope Make(
+        SpatialLife.Abstractions.Ids.IIdGenerator ids, int n, string type = "test.counter_incremented") =>
+        new(ids.NewId(), type, 1, new SpatialLife.Abstractions.Time.HlcTimestamp(1_700_000_000_000 + n, 0), Node,
+            SpatialLife.Abstractions.Events.EventSource.Simulated, SpatialLife.Abstractions.Events.StateDomain.System,
+            "{\"n\":" + n + "}");
+}
+
+/// <summary>Polls a condition while pumping, bounded by a generous cap (thread scheduling only; no time-based assertions).</summary>
+public static class Spin
+{
+    public static void Until(Func<bool> condition, Action? step = null, int capMs = 20_000)
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        while (!condition())
+        {
+            step?.Invoke();
+            if (sw.ElapsedMilliseconds > capMs) throw new TimeoutException("condition not reached");
+            System.Threading.Thread.Yield();
+        }
+    }
+}

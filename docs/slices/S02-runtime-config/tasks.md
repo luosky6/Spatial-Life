@@ -20,7 +20,7 @@
 - [x] S02-T01 契约：在 Abstractions 落地 plan §2.1～2.3 —— 完成标准：`make core-build` 通过，Abstractions 无包引用，协调者审核签名 · 角色：core-dev · T1 · nb · 前置：Q13 · 关联：全部 AC
 - [x] S02-T02 配置：plan §2.4 的新键、schema 与 `dev` 档覆盖 —— 完成标准：`make check-config` 通过 · 角色：主 Agent · T2 · nb · 前置：Q12 · **需 Opus 审查（schema）** · 可与 T01 并行
 - [x] S02-T03 依赖登记：YamlDotNet（`Directory.Packages.props`、`THIRD_PARTY.md`、csproj、asmdef）；`check_config.py` 的 YAML 1.1 布尔词检查 —— 角色：主 Agent · T2 · nb · 前置：Q2、Q4 · 可与 T01 并行
-- [ ] S02-T04 AC 测试（预期红）：新建 `SpatialLife.Runtime.Tests` 与强杀子进程程序，覆盖 AC-01～AC-16 —— 角色：test-author · T2 · nb · 前置：T01 · 可与 T05～T07 并行（只改 `core/tests/`）
+- [ ] S02-T04（部分完成：AC-01～06、08 脱敏部分、11、12 的测试已写，AC-07、08 全链路、09、10、13～16 留给 T08；完成标准与实现落地后才加入 slnx）AC 测试（预期红）：新建 `SpatialLife.Runtime.Tests` 与强杀子进程程序，覆盖 AC-01～AC-16 —— 角色：test-author · T2 · nb · 前置：T01 · 可与 T05～T07 并行（只改 `core/tests/`）
 - [ ] S02-T05 实现 A：配置加载、合并、schema 子集校验、`FileSystemConfigSource`、`InMemoryConfigSource` —— 完成标准：AC-01～AC-05 转绿 · 角色：core-dev · T2 · nb · 前置：T01、T03 · 改 `Infrastructure/Config/` 与 Mock 中对应文件 · 可并行
 - [ ] S02-T06 实现 B：`EnvironmentSecretStore`、日志脱敏、`InMemorySecretStore` —— 完成标准：AC-06、AC-08（脱敏部分）转绿 · 角色：core-dev · T2 · nb · 前置：T01 · 改 `Infrastructure/Secrets/` 与 Mock 中对应文件 · **需 Opus 审查（隐私 / 密钥）** · 可并行
 - [ ] S02-T07 实现 C：`EventBus`、`Scheduler`、快照定时、日志输出端、`RecordingLog` —— 完成标准：AC-11、AC-12 转绿 · 角色：core-dev · T2 · nb · 前置：T01 · 改 `Infrastructure/{Runtime,Observability}/` 与 Mock 中对应文件 · 可并行
@@ -40,6 +40,7 @@
 | 2026-12-18 | S02-T02 | 新增 4 个 runtime 键（secrets.store、event_bus.max_events_per_pump、scheduler.main_lane_budget_ms、shutdown_timeout_ms）、schema 与 dev 档覆盖 | 主 Agent | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 默认值全为初稿（已并入 Q-004）；需 Opus 审查 schema |
 | 2026-12-22 | S02-T01 | 合并 T01/T02 分支；更正 `IModule.Stop` 注释顺序（最终快照之后、逆序 Stop、再关闭存档，与 spec §3 / plan §1 一致） | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 其余契约注释无同类说法 |
 | 2026-12-22 | S02-T03 | YamlDotNet 18.1.2 登记（Directory.Packages.props、THIRD_PARTY.md、Infrastructure csproj / asmdef）；`check_config.py` 增加未加引号 YAML 1.1 布尔词检查与 `--fixtures`；新增共享非法样例 `core/tests/fixtures/config-invalid/` | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 18.1.2 已修复唯一已知公告 GHSA-r5w3-c3gf-w53h |
+| 2026-12-22 | S02-T04 | 新建 `SpatialLife.Runtime.Tests`（暂不加入 slnx）：ConfigTests（AC-01～05 + 共享非法样例）、SecretTests（AC-06、AC-08 脱敏部分）、EventBusTests（AC-11 + 追加失败）、SchedulerTests（AC-12 + 竞态 + 快照定时）；全部预期红（实现类型尚不存在，编译失败） | test-author | claude-code | claude-sonnet-5-5 | 部分完成 · 本提交 | 依赖 RuntimeHost 的 AC 留给 T08 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

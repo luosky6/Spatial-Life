@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- S02 acceptance tests (AC-01..AC-16). Tests that need RuntimeHost (AC-07..10, AC-13..16) arrive with S02-T08. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/SpatialLife.Abstractions/SpatialLife.Abstractions.csproj" />
+    <ProjectReference Include="../../src/SpatialLife.Infrastructure/SpatialLife.Infrastructure.csproj" />
+    <ProjectReference Include="../../src/SpatialLife.Providers.Mock/SpatialLife.Providers.Mock.csproj" />
+  </ItemGroup>
+</Project>
