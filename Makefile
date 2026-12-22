@@ -21,6 +21,7 @@ lint-docs: ## Check doc headers, names and relative links
 
 check-config: ## Validate config profiles and content packs against schema/
 	uv run -q scripts/check_config.py
+	uv run -q scripts/check_config.py --fixtures
 
 check-envelopes: ## Validate event-envelope fixtures against schema/events/
 	uv run -q scripts/check_envelopes.py

@@ -43,7 +43,13 @@ namespace SpatialLife.Infrastructure.Config
             }
             catch (YamlException e)
             {
-                errors.Add(new ConfigError(file, "", "YAML syntax error: " + Reason(e.Message), LineOf(e.Start)));
+                // YamlDotNet's text may quote the file, so only the position is reported.
+                errors.Add(new ConfigError(file, "", "YAML syntax error", LineOf(e.Start)));
+                return null;
+            }
+            catch (ConfigLimitException e)
+            {
+                errors.Add(new ConfigError(file, "", e.Message, e.Line));
                 return null;
             }
         }
@@ -51,13 +57,16 @@ namespace SpatialLife.Infrastructure.Config
         public static string BoolMessage(string word) =>
             "unquoted '" + word + "' is a YAML 1.1 boolean in other parsers; put it in quotes or use another word";
 
-        // YamlDotNet's message is "(Line: n, Col: n, Idx: n) - (Line: ...): reason"; keep only the reason (it may quote nothing sensitive, but be safe).
-        private static string Reason(string message)
+        /// <summary>A limit of our own reader (not YamlDotNet's); its message is ours and safe to show.</summary>
+        private sealed class ConfigLimitException : Exception
         {
-            var i = message.IndexOf('\n');
-            var line = i < 0 ? message : message.Substring(0, i);
-            var colon = line.LastIndexOf("): ", StringComparison.Ordinal);
-            return colon >= 0 ? line.Substring(colon + 3) : "invalid syntax";
+            public ConfigLimitException(string message, int line)
+                : base(message)
+            {
+                Line = line;
+            }
+
+            public int Line { get; }
         }
 
         private static int LineOf(Mark mark) => (int)Math.Max(1, Math.Min(mark.Line, int.MaxValue));
@@ -72,7 +81,7 @@ namespace SpatialLife.Infrastructure.Config
         {
             var ev = parser.Current!;
             var line = LineOf(ev.Start);
-            if (depth > MaxDepth) throw new SyntaxErrorException("nesting is deeper than " + MaxDepth + " levels");
+            if (depth > MaxDepth) throw new ConfigLimitException("nesting is deeper than " + MaxDepth + " levels", line);
 
             switch (ev)
             {
@@ -114,10 +123,18 @@ namespace SpatialLife.Infrastructure.Config
                             }
 
                             var keyLine = LineOf(key.Start);
-                            if (key.Style == ScalarStyle.Plain && ScalarResolver.IsYaml11BoolWord(key.Value))
-                                result.KeyProblems.Add((key.Value, keyLine, BoolMessage(key.Value)));
-                            if (result.ContainsKey(key.Value)) result.KeyProblems.Add((key.Value, keyLine, "duplicate key"));
-                            else result.Set(key.Value, value);
+                            var keyText = key.Value;
+                            if (FileScanner.SecretLike.IsMatch(keyText))
+                            {
+                                keyText = FileScanner.RedactedKey;     // never let a key that looks like an API key reach a path or message
+                                result.KeyProblems.Add((keyText, keyLine, "looks like a plaintext secret; use a secret:// reference instead"));
+                            }
+                            else if (key.Style == ScalarStyle.Plain && ScalarResolver.IsYaml11BoolWord(keyText))
+                                result.KeyProblems.Add((keyText, keyLine, BoolMessage(keyText)));
+                            else if (key.Style == ScalarStyle.Plain && keyText == "<<")
+                                result.KeyProblems.Add((keyText, keyLine, "merge keys are not supported"));
+                            if (result.ContainsKey(keyText)) result.KeyProblems.Add((keyText, keyLine, "duplicate key"));
+                            else result.Set(keyText, value);
                         }
 
                         return result;

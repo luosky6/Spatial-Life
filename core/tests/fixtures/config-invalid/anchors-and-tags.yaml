@@ -1,0 +1,4 @@
+runtime:
+  locale: &l en
+  pack: *l
+  agent_id: !!str x

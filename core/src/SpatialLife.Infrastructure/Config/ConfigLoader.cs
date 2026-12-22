@@ -25,7 +25,9 @@ namespace SpatialLife.Infrastructure.Config
 
             // 1. defaults: exactly one section per file, no section twice.
             var merged = new MapNode("", 1);
-            foreach (var doc in source.Defaults())
+            var defaultDocs = source.Defaults();
+            if (defaultDocs.Count == 0) errors.Add(new ConfigError("", "", "no defaults were found (expected config/defaults/*.yaml)"));
+            foreach (var doc in defaultDocs)
             {
                 var root = Parse(doc, errors, flagged);
                 if (root == null) continue;

@@ -14,6 +14,7 @@ namespace SpatialLife.Infrastructure.Config
     /// </summary>
     public sealed class FileSystemConfigSource : IConfigSource
     {
+        private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly string _root;
 
         public FileSystemConfigSource(string rootDirectory)
@@ -50,9 +51,36 @@ namespace SpatialLife.Infrastructure.Config
             var path = System.IO.Path.Combine(_root, relative.Replace('/', System.IO.Path.DirectorySeparatorChar));
             if (!File.Exists(path)) return null;
             // Share read/write/delete so an editor or another process holding the file does not break loading on Windows.
-            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
-            using (var reader = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: true))
-                return reader.ReadToEnd();
+            byte[] bytes;
+            try
+            {
+                using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+                {
+                    bytes = new byte[stream.Length];
+                    var read = 0;
+                    while (read < bytes.Length)
+                    {
+                        var n = stream.Read(bytes, read, bytes.Length - read);
+                        if (n == 0) break;
+                        read += n;
+                    }
+                }
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                // Only the file and the kind of failure: the system message can contain full local paths.
+                throw new ConfigException(new ConfigError(relative, "", "could not read the file (" + e.GetType().Name + ")"));
+            }
+
+            try
+            {
+                var start = bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF ? 3 : 0;
+                return StrictUtf8.GetString(bytes, start, bytes.Length - start);
+            }
+            catch (DecoderFallbackException)
+            {
+                throw new ConfigException(new ConfigError(relative, "", "the file is not valid UTF-8"));
+            }
         }
 
         private static bool IsSafe(string name)

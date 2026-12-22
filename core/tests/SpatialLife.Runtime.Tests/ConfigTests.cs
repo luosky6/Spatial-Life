@@ -262,17 +262,100 @@ public class ConfigTests
     }
 
     [Fact]
-    public void EmptyLocalFileIsFineAndNumbersResolveLikeYamlCore()
+    public void EmptyLocalFileIsFineAndUnambiguousNumbersResolve()
     {
         var t = ConfigLoader.Load(Tiny(local: "# nothing here\n"), null).Section("t");
         Assert.Equal(1, t.GetInt("a"));
         var n = ConfigLoader.Load(new InMemoryConfigSource(
-            new[] { new ConfigDocument("n.yaml", "n:\n  i: -3\n  f: 1.5\n  e: 2.5e2\n  s: 007\n") },
+            new[] { new ConfigDocument("n.yaml", "n:\n  i: -3\n  f: 1.5\n  s: \"007\"\n  v: 1.2.3\n  z: 0\n") },
             new Dictionary<string, string> { ["n"] = "{\"type\": \"object\"}" }), null).Section("n");
         Assert.Equal(-3, n.GetInt("i"));
         Assert.Equal(1.5, n.GetNumber("f"));
-        Assert.Equal(250.0, n.GetNumber("e"));
-        Assert.Equal("007", n.GetString("s"));        // leading zero is not an integer here (YAML 1.1 would call it octal)
+        Assert.Equal("007", n.GetString("s"));
+        Assert.Equal("1.2.3", n.GetString("v"));
+        Assert.Equal(0, n.GetInt("z"));
+    }
+
+    [Theory]
+    [InlineData("007")] [InlineData("1_000")] [InlineData("0x1F")] [InlineData("0b101")] [InlineData("0o17")]
+    [InlineData("22:00")] [InlineData("2024-01-02")] [InlineData("2024-01-02T10:00:00Z")] [InlineData(".inf")] [InlineData(".NaN")]
+    [InlineData("1e3")] [InlineData("2.5e2")] [InlineData("99999999999999999999")] [InlineData("=")]
+    public void AmbiguousPlainValuesMustBeQuoted(string word)
+    {
+        var ex = Assert.Throws<ConfigException>(() => ConfigLoader.Load(Tiny(local: $"t:\n  s: {word}\n"), null));
+        Assert.Contains(ex.Errors, e => e.KeyPath == "t.s" && e.Message.Contains("quotes"));
+        Assert.Equal(word, ConfigLoader.Load(Tiny(local: $"t:\n  s: '{word}'\n"), null).Section("t").GetString("s"));
+    }
+
+    [Fact]
+    public void ASecretLookingKeyNeverReachesAPathOrAMessage()
+    {
+        var key = "api_key:sk-abcdefghijklmnopqrstuvwxyz123456";
+        var ex = Fails("providers:\n  llm:\n    deepseek: {" + key + "}\n");
+        Assert.All(ex.Errors, e => Assert.DoesNotContain("sk-abcdef", e.ToString()));
+        Assert.DoesNotContain("sk-abcdef", ex.Message);
+        Assert.Contains(ex.Errors, e => e.KeyPath == "providers.llm.deepseek.<redacted-key>");
+    }
+
+    [Fact]
+    public void MergeKeysAreRejected()
+    {
+        var ex = Fails("runtime:\n  <<: {locale: en}\n");
+        Assert.Contains(ex.Errors, e => e.KeyPath == "runtime.<<");
+    }
+
+    [Fact]
+    public void ReaderLimitsKeepTheirReasonAndSyntaxErrorsDoNotEchoTheParser()
+    {
+        var deep = string.Concat(Enumerable.Repeat("[", 100)) + string.Concat(Enumerable.Repeat("]", 100));
+        var ex = Fails("runtime:\n  modules: " + deep + "\n");
+        Assert.Contains("deeper", Assert.Single(ex.Errors).Message);
+        var syntax = Assert.Single(Fails("runtime: [sk-abcdefghijklmnopqrstuvwxyz123456\n").Errors);
+        Assert.Equal("YAML syntax error", syntax.Message);
+    }
+
+    [Fact]
+    public void NoDefaultsAtAllIsAnError()
+    {
+        var ex = Assert.Throws<ConfigException>(() => ConfigLoader.Load(new InMemoryConfigSource(new ConfigDocument[0], new Dictionary<string, string>()), null));
+        Assert.Contains("defaults", Assert.Single(ex.Errors).Message);
+    }
+
+    [Fact]
+    public void FileSourceRejectsInvalidUtf8AndReportsOnlyTheFileName()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "spatiallife-s02-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "config", "defaults"));
+            File.WriteAllBytes(Path.Combine(root, "config", "defaults", "t.yaml"), new byte[] { 0x74, 0x3A, 0x20, 0xFF, 0xFE, 0x0A });
+            var source = new FileSystemConfigSource(root);
+            var ex = Assert.Throws<ConfigException>(() => source.Defaults());
+            var e = Assert.Single(ex.Errors);
+            Assert.Equal("config/defaults/t.yaml", e.File);
+            Assert.DoesNotContain(root, ex.Message);
+        }
+        finally { try { Directory.Delete(root, true); } catch (IOException) { } }
+    }
+
+    [Fact]
+    public void FileSourceTurnsReadFailuresIntoConfigErrorsWithoutPaths()
+    {
+        if (OperatingSystem.IsWindows()) return;     // permission bits are a Unix notion; Windows locking is covered by FileShare
+        var root = Path.Combine(Path.GetTempPath(), "spatiallife-s02-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            Directory.CreateDirectory(Path.Combine(root, "config", "defaults"));
+            var file = Path.Combine(root, "config", "defaults", "t.yaml");
+            File.WriteAllText(file, "t: 1\n");
+            File.SetUnixFileMode(file, UnixFileMode.None);
+            if (Environment.UserName == "root") return;
+            var ex = Assert.Throws<ConfigException>(() => new FileSystemConfigSource(root).Defaults());
+            Assert.DoesNotContain(root, ex.Message);
+            Assert.Contains("UnauthorizedAccessException", ex.Message);
+            File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        finally { try { Directory.Delete(root, true); } catch (Exception) { } }
     }
 
     // ---- shared invalid samples: C# and scripts/check_config.py --fixtures must agree ----

@@ -1,0 +1,10 @@
+runtime:
+  locale: 007
+  pack: 1_000
+  agent_id: 0x1F
+  storage:
+    database_file: 22:00
+    snapshot_interval_s: 1e3
+    busy_timeout_ms: 99999999999999999999
+  observability:
+    log_level: 2024-01-02

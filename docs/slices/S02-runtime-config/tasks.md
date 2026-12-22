@@ -44,6 +44,8 @@
 | 2026-12-22 | S02-T05 | 配置加载：`ConfigLoader`、`YamlConfigReader`（YamlDotNet 解析事件，拒绝锚点/别名/标签/重复键/多文档/过深嵌套）、`FileScanner`、`SchemaValidator`（子集，遇未支持关键字报错，汇总全部错误）、`FileSystemConfigSource`、Mock 的 `InMemoryConfigSource`；`check_config.py` 增加重复键检查；ConfigTests 44 项全绿 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 测试项目尚未并入 slnx（T07 完成后再并入） |
 | 2026-12-22 | S02-T06 | 密钥：`EnvironmentSecretStore`（`SPATIALLIFE_SECRET_<GROUP>_<NAME>`，`. - _` 均映射为 `_`，不同引用映射到同名变量时抛错并提供 `FindCollisions`）、`SecretStoreExtensions.Resolve`、`SecretRedactor`、`RedactingSecretStore`、`Log`（整条日志含各层异常脱敏）；Mock 的 `InMemorySecretStore`、`RecordingLog`；SecretTests 21 项全绿 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 需 Opus 审查（隐私 / 密钥）；RecordingLog 提前到本提交，因为测试要用 |
 | 2026-12-22 | S02-T07 | `EventBus`（先批量落盘再分发、重复不分发、处理器隔离、追加失败不丢事件、`Rejected`）、`Scheduler`（主队列预算、后台任务超时/取消/并发上限、`onComplete` 恰好一次）、`SnapshotTimer`；Runtime.Tests 并入 slnx，96 项全绿，连续 20 遍稳定 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 行为决定见状态卡 |
+| 2026-12-22 | S02-T05 | 审查修复一：M2 疑似密钥的键换成 `<redacted-key>`（C# 与 Python）；S1 `check_config.py` 不输出配置值；S4～S6 严格 UTF-8、读文件错误与空 defaults 转为 ConfigException；S10 歧义写法两端统一要求加引号，Python 端拒绝锚点/别名/标签/`<<`；S11 疑似密钥正则同步；S13 保留自有限制错误的原因；S12 `SecretRedactor` 先找区间再合并替换，短密钥告警；Makefile `check-config` 加 `--fixtures` | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 协调者批准改 `check_config.py` 与 Makefile（范围见协调者来信） |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。
+- 2026-12-22 协调者决定，源自审查：S10 歧义写法（前导零整数、下划线数字、0x/0b/0o、六十进制、日期时间戳、.inf/.nan、指数、超出 long 的整数、单独的 `=`）在 C# 与 `check_config.py` 两端都报“请加引号”，Python 端同时拒绝锚点、别名、显式标签与 `<<`。此前状态卡写的“按 YAML 1.2 核心规则解析”作废，以此条为准。

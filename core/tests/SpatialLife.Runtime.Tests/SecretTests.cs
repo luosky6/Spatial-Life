@@ -149,6 +149,32 @@ public class SecretTests
     }
 
     [Fact]
+    public void Ac08_OverlappingValuesAreFullyMaskedWhateverTheirOrder()
+    {
+        var r = new SecretRedactor();
+        r.Add("abcdef12");
+        r.Add("def12345");
+        var text = r.Redact("x abcdef12345 y");              // the two values overlap inside the text
+        Assert.Equal("x " + SecretRedactor.Mask + " y", text);
+        Assert.DoesNotContain("12345", text);
+    }
+
+    [Fact]
+    public void Ac08_ShortSecretsAreStillRedactedAndResolvingOneWarnsWithTheReferenceOnly()
+    {
+        var redactor = new SecretRedactor();
+        var inner = new InMemorySecretStore();
+        inner.Set(Ref("secret://p/short"), "pw1234");
+        var log = new RecordingLog();
+        var store = new RedactingSecretStore(inner, redactor, log);
+        store.TryResolve(Ref("secret://p/short"), out _);
+        Assert.Equal("login " + SecretRedactor.Mask, redactor.Redact("login pw1234"));
+        var warn = Assert.Single(log.Entries, e => e.Level == LogLevel.Warn);
+        Assert.Contains("secret://p/short", warn.Message);
+        Assert.DoesNotContain("pw1234", warn.Message);
+    }
+
+    [Fact]
     public void Ac08_ResolvedValuesAreRegisteredAutomatically()
     {
         var redactor = new SecretRedactor();
