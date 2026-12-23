@@ -257,7 +257,7 @@ namespace SpatialLife.Infrastructure.Runtime
                         _lastRejected = new RejectedEvent(batch[i], e);
                     }
 
-                    _logger.Write(LogLevel.Error, Category, "event " + batch[i].Id + " (" + batch[i].Type + ") was refused by the log and is kept in Rejected", e);
+                    _logger.Write(LogLevel.Error, Category, "event " + batch[i].Id + " (" + batch[i].Type + ") was refused by the log and is counted in RejectedCount / LastRejected", e);
                 }
                 catch (Exception e)
                 {

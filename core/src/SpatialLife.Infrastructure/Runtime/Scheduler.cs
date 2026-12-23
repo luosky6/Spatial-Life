@@ -320,6 +320,7 @@ namespace SpatialLife.Infrastructure.Runtime
             finally
             {
                 var next = new List<BackgroundTask>();
+                var dropped = new List<BackgroundTask>();
                 lock (_gate)
                 {
                     _active--;
@@ -328,7 +329,7 @@ namespace SpatialLife.Infrastructure.Runtime
                     {
                         var candidate = _waiting[0];
                         _waiting.RemoveAt(0);
-                        if (candidate.Finished) { candidate.Cleanup(); continue; }
+                        if (candidate.Finished) { dropped.Add(candidate); continue; }   // cleaned up below, outside the lock
                         Start(candidate);
                         next.Add(candidate);
                     }
@@ -336,6 +337,7 @@ namespace SpatialLife.Infrastructure.Runtime
                     Monitor.PulseAll(_gate);
                 }
 
+                foreach (var t in dropped) t.Cleanup();
                 task.Cleanup();
                 foreach (var t in next) Launch(t);
             }
@@ -416,7 +418,11 @@ namespace SpatialLife.Infrastructure.Runtime
                 }
             }
 
-            /// <summary>Release the linked token source and the registration; safe to call more than once.</summary>
+            /// <summary>
+            /// Release the linked token source and the registration; safe to call more than once.
+            /// Must NOT be called while holding the scheduler's gate: disposing a registration waits for a cancel callback that may be
+            /// running on another thread, and that callback (<c>Finish</c>) takes the gate.
+            /// </summary>
             public void Cleanup()
             {
                 lock (_cleanupGate)

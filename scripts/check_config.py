@@ -248,7 +248,14 @@ def main() -> int:
     errors: list[str] = []
     for f in [*ROOT.glob("config/**/*.yaml"), *ROOT.glob("content/**/*.yaml")]:
         text = f.read_text(encoding="utf-8")
-        errors += [f"{f.relative_to(ROOT)}: {p or '<root>'}: {m}" for p, m in text_problems(text)]
+        problems = text_problems(text)
+        errors += [f"{f.relative_to(ROOT)}: {p or '<root>'}: {m}" for p, m in problems]
+        # Comments are not scalars, so a key pasted into a comment is only found by scanning the raw text (file and line only).
+        flagged_lines = {i for i, line in enumerate(text.splitlines(), 1) if SECRET_LIKE.search(line)}
+        already = any("plaintext secret" in m for _, m in problems)
+        for i in sorted(flagged_lines):
+            if not already or "#" in text.splitlines()[i - 1]:
+                errors.append(f"{f.relative_to(ROOT)}:{i}: looks like a plaintext secret (possibly in a comment); remove it and use secret:// references")
 
     defaults: dict = {}
     for f in sorted((ROOT / "config/defaults").glob("*.yaml")):

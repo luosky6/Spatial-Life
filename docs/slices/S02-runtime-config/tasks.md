@@ -44,6 +44,7 @@
 | 2026-12-22 | S02-T07 | `EventBus`（先批量落盘再分发、重复不分发、处理器隔离、追加失败不丢事件、`Rejected`）、`Scheduler`（主队列预算、后台任务超时/取消/并发上限、`onComplete` 恰好一次）、`SnapshotTimer`；Runtime.Tests 并入 slnx，96 项全绿，连续 20 遍稳定 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 行为决定见状态卡 |
 | 2026-12-22 | S02-T05 | 审查修复一：M2 疑似密钥的键换成 `<redacted-key>`（C# 与 Python）；S1 `check_config.py` 不输出配置值；S4～S6 严格 UTF-8、读文件错误与空 defaults 转为 ConfigException；S10 歧义写法两端统一要求加引号，Python 端拒绝锚点/别名/标签/`<<`；S11 疑似密钥正则同步；S13 保留自有限制错误的原因；S12 `SecretRedactor` 先找区间再合并替换，短密钥告警；Makefile `check-config` 加 `--fixtures` | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | 协调者批准改 `check_config.py` 与 Makefile（范围见协调者来信） |
 | 2026-12-23 | S02-T07 | 审查修复二：M1 并发名额泄漏（锁内只判定一次，已占名额的任务一律启动，注册泄漏）；S2 `StopAccepting`/`Drain`；S3 排队期限与排队取消；S7 重复失败限频；S8 Rejected 只留计数与最近一条；S9 `Pump` 防重入；S14 补测试；Abstractions 注释同步 | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | Runtime.Tests 138 项，连跑 20 遍稳定 |
+| 2026-12-23 | S02-T07 | 审查修复三：`Scheduler` 槽位交接时在锁外 `Cleanup` 已取消的排队任务（修复死锁，并在注释写明不得持锁调用）；`check_config.py` 恢复对全文（含注释）的疑似密钥检查，只报文件与行号；EventBus 日志文字与 `LastRejected` 一致；新增死锁回归测试（未修复代码上超时失败） | core-dev | claude-code | claude-sonnet-5-5 | 完成 · 本提交 | Runtime.Tests 139 项，连跑 20 遍稳定 |
 
 ## 计划外改动
 执行中新发现的小改动或 bug，注明原因。

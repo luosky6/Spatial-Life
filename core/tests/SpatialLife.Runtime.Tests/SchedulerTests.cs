@@ -488,6 +488,32 @@ public class SchedulerTests
         Spin.Join(t);
     }
 
+    [Fact]
+    public void Deadlock_ReleasingASlotWhileQueuedTasksAreCancelledOnAnotherThreadNeverHangs()
+    {
+        // Regression: the worker's slot hand-over used to dispose cancelled queued tasks while holding the scheduler lock,
+        // and a token registration's Dispose waits for a running cancel callback that itself needs that lock.
+        for (int round = 0; round < 300; round++)
+        {
+            var s = New(maxConcurrent: 1);
+            var started = new ManualResetEventSlim();
+            var release = new ManualResetEventSlim();
+            s.RunBackground(_ => { started.Set(); release.Wait(20_000); return null; }, _ => { });
+            Spin.Wait(started);
+            var sources = Enumerable.Range(0, 8).Select(_ => new CancellationTokenSource()).ToArray();
+            var results = new Results();
+            foreach (var cts in sources) s.RunBackground(_ => null, results.Add, cts.Token);
+
+            var canceller = Task.Run(() => { foreach (var cts in sources) cts.Cancel(); });
+            release.Set();
+            Spin.Join(canceller);                                       // fails with a timeout instead of hanging
+            Spin.Until(() => results.Count == 8 || (s.WaitForIdle(1) && results.Count == 8), () => s.Pump());
+            Assert.True(s.WaitForIdle(20_000));
+            foreach (var cts in sources) cts.Dispose();
+            s.Stop();
+        }
+    }
+
     // ---- snapshot timer ----
 
     [Fact]
