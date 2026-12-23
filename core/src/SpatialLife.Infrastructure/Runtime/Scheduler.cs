@@ -31,9 +31,12 @@ namespace SpatialLife.Infrastructure.Runtime
         private readonly int _timeoutMs;
         private readonly object _gate = new object();
         private readonly Queue<Action> _main = new Queue<Action>();
-        private readonly Queue<BackgroundTask> _waiting = new Queue<BackgroundTask>();
+        private readonly List<BackgroundTask> _waiting = new List<BackgroundTask>();
         private readonly List<BackgroundTask> _running = new List<BackgroundTask>();
         private int _active;
+        private int _pumping;
+        private long _pumpCount;
+        private bool _accepting = true;
         private bool _stopped;
 
         public Scheduler(Func<long> nowMs, ILog log, int mainLaneBudgetMs, int maxConcurrentBackground, int backgroundTimeoutMs)
@@ -53,12 +56,18 @@ namespace SpatialLife.Infrastructure.Runtime
             get { lock (_gate) return _main.Count; }
         }
 
+        /// <summary>Background tasks waiting for a free slot.</summary>
+        public int WaitingCount
+        {
+            get { lock (_gate) return _waiting.Count; }
+        }
+
         public void Enqueue(Action work)
         {
             if (work == null) throw new ArgumentNullException(nameof(work));
             lock (_gate)
             {
-                ThrowIfStopped();
+                ThrowIfNotAccepting();
                 _main.Enqueue(work);
             }
         }
@@ -68,74 +77,102 @@ namespace SpatialLife.Infrastructure.Runtime
             if (work == null) throw new ArgumentNullException(nameof(work));
             if (onComplete == null) throw new ArgumentNullException(nameof(onComplete));
             var task = new BackgroundTask(work, onComplete, cancel);
-            bool startNow;
+            Placement placement;
             lock (_gate)
             {
-                ThrowIfStopped();
+                ThrowIfNotAccepting();
                 if (_maxConcurrent == 0) throw new InvalidOperationException("background work is disabled (runtime.scheduler.max_concurrent_background is 0)");
-                if (cancel.IsCancellationRequested) startNow = false;
-                else if (_active < _maxConcurrent) { startNow = true; Start(task); }
-                else { startNow = false; _waiting.Enqueue(task); }
+                // Decide once, under the lock. A task that took a slot is always launched (even if it was cancelled in
+                // the meantime) so the slot comes back when its worker returns.
+                if (cancel.IsCancellationRequested) placement = Placement.AlreadyCancelled;
+                else if (_active < _maxConcurrent) { placement = Placement.Start; Start(task); }
+                else
+                {
+                    placement = Placement.Wait;
+                    task.InWaiting = true;
+                    task.DeadlineMs = _nowMs() + _timeoutMs;       // queueing time counts against the same limit
+                    _waiting.Add(task);
+                }
             }
 
-            if (cancel.IsCancellationRequested)
+            if (placement == Placement.AlreadyCancelled)
             {
                 Finish(task, BackgroundStatus.Cancelled, null, null);
                 task.Cleanup();
+                return;
             }
-            else
-            {
-                task.Registration = cancel.CanBeCanceled ? cancel.Register(() => Finish(task, BackgroundStatus.Cancelled, null, null)) : default;
-                if (startNow) Launch(task);
-            }
+
+            if (cancel.CanBeCanceled) task.Attach(cancel.Register(() => Finish(task, BackgroundStatus.Cancelled, null, null)));
+            if (placement == Placement.Start) Launch(task);
         }
 
-        /// <summary>Reports tasks past their deadline, then runs main-queue items within the budget. Returns how many items ran.</summary>
+        /// <summary>Reports tasks past their deadline, then runs main-queue items within the budget. Returns how many items ran. Not re-entrant.</summary>
         public int Pump()
         {
-            BackgroundTask[] running;
-            int toRun;
-            lock (_gate)
+            EnterPump();
+            try
             {
-                ThrowIfStopped();
-                running = _running.ToArray();
-            }
-
-            var now = _nowMs();
-            foreach (var task in running)
-            {
-                if (task.Finished || now < task.DeadlineMs) continue;
-                if (Finish(task, BackgroundStatus.TimedOut, null, null))
-                    _log.Write(LogLevel.Warn, Category, "a background task exceeded its " + _timeoutMs + " ms timeout and was cancelled");
-            }
-
-            lock (_gate) toRun = _main.Count;      // items queued from now on wait for the next pump
-            var start = _nowMs();
-            var ran = 0;
-            while (ran < toRun)
-            {
-                if (ran > 0 && _nowMs() - start >= _budgetMs) break;
-                Action item;
+                CheckDeadlines();
+                int toRun;
                 lock (_gate)
                 {
-                    if (_main.Count == 0) break;
-                    item = _main.Dequeue();
+                    ThrowIfStopped();
+                    toRun = _main.Count;      // items queued from now on wait for the next pump
                 }
 
-                ran++;
-                try { item(); }
-                catch (Exception e) { _log.Write(LogLevel.Error, Category, "a main-queue item threw", e); }
-            }
+                var start = _nowMs();
+                var ran = 0;
+                while (ran < toRun)
+                {
+                    if (ran > 0 && _nowMs() - start >= _budgetMs) break;
+                    if (!RunOne()) break;
+                    ran++;
+                }
 
-            return ran;
+                return ran;
+            }
+            finally
+            {
+                Volatile.Write(ref _pumping, 0);
+            }
         }
 
-        /// <summary>Cancels every running and waiting background task (shutdown). Their results are still delivered by the next pump.</summary>
+        /// <summary>
+        /// For shutdown: runs the main queue until it is empty (items added meanwhile included), ignoring the per-pump budget, for at most
+        /// <paramref name="timeoutMs"/> of real time. Returns whether the queue was emptied. Call <see cref="StopAccepting"/> and
+        /// <see cref="CancelAll"/> first so every outcome is already queued.
+        /// </summary>
+        public bool Drain(int timeoutMs)
+        {
+            EnterPump();
+            try
+            {
+                var sw = Stopwatch.StartNew();
+                while (true)
+                {
+                    if (!RunOne()) return true;
+                    if (sw.ElapsedMilliseconds >= timeoutMs) return PendingMainQueue == 0;
+                }
+            }
+            finally
+            {
+                Volatile.Write(ref _pumping, 0);
+            }
+        }
+
+        /// <summary>From now on <see cref="Enqueue"/> and <see cref="RunBackground"/> throw; <see cref="Pump"/> and <see cref="Drain"/> still work.</summary>
+        public void StopAccepting()
+        {
+            lock (_gate) _accepting = false;
+        }
+
+        /// <summary>Cancels every running and waiting background task and refuses new ones. Their results are still delivered by pump / drain.</summary>
         public void CancelAll()
         {
             BackgroundTask[] all;
             lock (_gate)
             {
+                _accepting = false;
                 all = new BackgroundTask[_running.Count + _waiting.Count];
                 _running.CopyTo(all, 0);
                 _waiting.CopyTo(all, _running.Count);
@@ -161,15 +198,88 @@ namespace SpatialLife.Infrastructure.Runtime
             }
         }
 
-        /// <summary>After this every entry point throws <see cref="InvalidOperationException"/>. Call <see cref="CancelAll"/> first.</summary>
+        /// <summary>After this every entry point throws <see cref="InvalidOperationException"/>.</summary>
         public void Stop()
         {
             lock (_gate)
             {
+                _accepting = false;
                 _stopped = true;
                 _main.Clear();
                 _waiting.Clear();
             }
+        }
+
+        private enum Placement { AlreadyCancelled, Start, Wait }
+
+        private void EnterPump()
+        {
+            if (Interlocked.CompareExchange(ref _pumping, 1, 0) != 0)
+                throw new InvalidOperationException("Pump is already running (it is not re-entrant and must be called from one thread)");
+            lock (_gate)
+            {
+                if (_stopped)
+                {
+                    Volatile.Write(ref _pumping, 0);
+                    throw new InvalidOperationException("the runtime has stopped");
+                }
+            }
+        }
+
+        private bool RunOne()
+        {
+            Action item;
+            lock (_gate)
+            {
+                if (_main.Count == 0) return false;
+                item = _main.Dequeue();
+            }
+
+            try { item(); }
+            catch (Exception e) { _log.Write(LogLevel.Error, Category, "a main-queue item threw", e); }
+            return true;
+        }
+
+        private void CheckDeadlines()
+        {
+            BackgroundTask[] running;
+            BackgroundTask[] waiting;
+            long pumpNo;
+            lock (_gate)
+            {
+                running = _running.ToArray();
+                waiting = _waiting.ToArray();
+                pumpNo = ++_pumpCount;
+            }
+
+            var now = _nowMs();
+            foreach (var task in waiting)
+            {
+                if (!task.Finished && now >= task.DeadlineMs && Finish(task, BackgroundStatus.TimedOut, null, null))
+                    _log.Write(LogLevel.Warn, Category, "a queued background task waited " + _timeoutMs + " ms for a free slot and was timed out without running");
+            }
+
+            foreach (var task in running)
+            {
+                if (!task.Finished)
+                {
+                    if (now >= task.DeadlineMs && Finish(task, BackgroundStatus.TimedOut, null, null))
+                    {
+                        task.OutcomePump = pumpNo;
+                        _log.Write(LogLevel.Warn, Category, "a background task exceeded its " + _timeoutMs + " ms timeout and was cancelled");
+                    }
+                }
+                else if (task.OutcomePump != 0 && task.OutcomePump < pumpNo && !task.HungLogged)
+                {
+                    task.HungLogged = true;
+                    _log.Write(LogLevel.Error, Category, "a background task was cancelled by timeout but its work did not return; it still holds a concurrency slot");
+                }
+            }
+        }
+
+        private void ThrowIfNotAccepting()
+        {
+            if (_stopped || !_accepting) throw new InvalidOperationException("the runtime has stopped");
         }
 
         private void ThrowIfStopped()
@@ -181,7 +291,8 @@ namespace SpatialLife.Infrastructure.Runtime
         private void Start(BackgroundTask task)
         {
             _active++;
-            task.DeadlineMs = _nowMs() + _timeoutMs;
+            task.InWaiting = false;
+            task.DeadlineMs = _nowMs() + _timeoutMs;    // the execution timeout starts when the work starts
             _running.Add(task);
         }
 
@@ -213,10 +324,11 @@ namespace SpatialLife.Infrastructure.Runtime
                 {
                     _active--;
                     _running.Remove(task);
-                    while (!_stopped && _active < _maxConcurrent && _waiting.Count > 0)
+                    while (_accepting && !_stopped && _active < _maxConcurrent && _waiting.Count > 0)
                     {
-                        var candidate = _waiting.Dequeue();
-                        if (candidate.Finished) { candidate.Cleanup(); continue; }   // cancelled while it waited
+                        var candidate = _waiting[0];
+                        _waiting.RemoveAt(0);
+                        if (candidate.Finished) { candidate.Cleanup(); continue; }
                         Start(candidate);
                         next.Add(candidate);
                     }
@@ -240,21 +352,35 @@ namespace SpatialLife.Infrastructure.Runtime
             }
 
             var result = new BackgroundResult(status, status == BackgroundStatus.Completed ? value : null, status == BackgroundStatus.Failed ? error : null);
+            var removedFromQueue = false;
             lock (_gate)
             {
-                if (_stopped) return true;
-                _main.Enqueue(() =>
+                if (task.InWaiting)
                 {
-                    try { task.OnComplete(result); }
-                    catch (Exception e) { _log.Write(LogLevel.Error, Category, "a background completion callback threw", e); }
-                });
+                    task.InWaiting = false;
+                    removedFromQueue = _waiting.Remove(task);       // a queued task that is done leaves the queue now
+                }
+
+                if (!_stopped)
+                {
+                    _main.Enqueue(() =>
+                    {
+                        try { task.OnComplete(result); }
+                        catch (Exception e) { _log.Write(LogLevel.Error, Category, "a background completion callback threw", e); }
+                    });
+                }
             }
 
+            if (removedFromQueue) task.Cleanup();
             return true;
         }
 
         private sealed class BackgroundTask
         {
+            private readonly object _cleanupGate = new object();
+            private bool _cleaned;
+            private CancellationTokenRegistration _registration;
+
             public BackgroundTask(Func<CancellationToken, object?> work, Action<BackgroundResult> onComplete, CancellationToken cancel)
             {
                 Work = work;
@@ -268,18 +394,38 @@ namespace SpatialLife.Infrastructure.Runtime
 
             public CancellationTokenSource Cts { get; }
 
-            public CancellationTokenRegistration Registration;
-
             public long DeadlineMs;
 
-            public int State;     // 0 = no outcome yet, 1 = outcome chosen (callback queued)
+            public bool InWaiting;            // guarded by the scheduler's gate
+
+            public long OutcomePump;          // pump number that reported a timeout, 0 if none
+
+            public bool HungLogged;
+
+            public int State;                 // 0 = no outcome yet, 1 = outcome chosen (callback queued)
 
             public bool Finished => Volatile.Read(ref State) != 0;
 
-            /// <summary>Release the linked token source and the caller-token registration; safe to call once the task can no longer run.</summary>
+            /// <summary>Keep the caller-token registration; if the task was already cleaned up, drop it at once (no leaked registration).</summary>
+            public void Attach(CancellationTokenRegistration registration)
+            {
+                lock (_cleanupGate)
+                {
+                    if (_cleaned) { registration.Dispose(); return; }
+                    _registration = registration;
+                }
+            }
+
+            /// <summary>Release the linked token source and the registration; safe to call more than once.</summary>
             public void Cleanup()
             {
-                Registration.Dispose();
+                lock (_cleanupGate)
+                {
+                    if (_cleaned) return;
+                    _cleaned = true;
+                    _registration.Dispose();
+                }
+
                 Cts.Dispose();
             }
         }

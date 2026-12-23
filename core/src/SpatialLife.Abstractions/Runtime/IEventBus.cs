@@ -20,7 +20,8 @@ namespace SpatialLife.Abstractions.Runtime
         /// Queue <paramref name="envelope"/> for the next pump, where it is written to the log and then
         /// dispatched. Safe to call from any thread. Throws <see cref="ArgumentNullException"/> for null,
         /// <see cref="EnvelopeValidationException"/> when the envelope is invalid (nothing is queued), and
-        /// <see cref="InvalidOperationException"/> once the runtime has stopped.
+        /// <see cref="InvalidOperationException"/> once the runtime has stopped accepting events (shutdown begins: the pump still
+        /// drains what was already queued, but nothing new is accepted).
         /// </summary>
         void Publish(EventEnvelope envelope);
 
@@ -29,7 +30,7 @@ namespace SpatialLife.Abstractions.Runtime
         /// <paramref name="typePrefix"/> (ordinal comparison; empty matches all). The handler runs on the
         /// pump thread, after the event has been written, in publish order. A handler that throws is logged;
         /// other subscribers still receive the event and the event stays in the log (spec §7).
-        /// Call from the pump thread or during module construction / <see cref="IModule.Start"/>. Dispose the
+        /// Call from the pump thread or during module construction / <see cref="IModule.Start"/>. A subscription added while events are being dispatched takes effect from the next pump. Dispose the
         /// returned handle to unsubscribe; events already being dispatched may still arrive once.
         /// </summary>
         IDisposable Subscribe(string typePrefix, Action<StoredEvent> handler);

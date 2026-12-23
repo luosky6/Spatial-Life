@@ -119,8 +119,8 @@ public class SchedulerTests
         var started = new ManualResetEventSlim();
         CancellationToken seen = default;
         var exited = new ManualResetEventSlim();
-        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(); exited.Set(); return "late"; }, r.Add);
-        started.Wait();
+        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(20_000); exited.Set(); return "late"; }, r.Add);
+        Spin.Wait(started);
 
         _clock.Advance(29_999);
         s.Pump();
@@ -134,7 +134,7 @@ public class SchedulerTests
         Assert.True(seen.IsCancellationRequested);
         Assert.Contains(_log.Entries, e => e.Level >= LogLevel.Warn);
 
-        exited.Wait();                                  // the worker's late return value is discarded
+        Spin.Wait(exited);                                  // the worker's late return value is discarded
         for (int i = 0; i < 20; i++) { s.Pump(); Thread.Yield(); }
         Assert.Equal(1, r.Count);
     }
@@ -147,8 +147,8 @@ public class SchedulerTests
         using var cts = new CancellationTokenSource();
         var started = new ManualResetEventSlim();
         CancellationToken seen = default;
-        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(); t.ThrowIfCancellationRequested(); return null; }, r.Add, cts.Token);
-        started.Wait();
+        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(20_000); t.ThrowIfCancellationRequested(); return null; }, r.Add, cts.Token);
+        Spin.Wait(started);
         cts.Cancel();
         Spin.Until(() => r.Count == 1, () => s.Pump());
         Assert.Equal(BackgroundStatus.Cancelled, r.List[0].Status);
@@ -183,7 +183,7 @@ public class SchedulerTests
             {
                 var now = Interlocked.Increment(ref running);
                 int p; while ((p = Volatile.Read(ref peak)) < now && Interlocked.CompareExchange(ref peak, now, p) != p) { }
-                gate.Wait();
+                gate.Wait(20_000);
                 Interlocked.Decrement(ref running);
                 return null;
             }, r.Add);
@@ -227,8 +227,8 @@ public class SchedulerTests
             var results = new Results();
             var started = new ManualResetEventSlim();
             var release = new ManualResetEventSlim();
-            s.RunBackground(_ => { started.Set(); release.Wait(); return 1; }, results.Add);
-            started.Wait();
+            s.RunBackground(_ => { started.Set(); release.Wait(20_000); return 1; }, results.Add);
+            Spin.Wait(started);
             clock.Advance(100);                                                     // deadline reached
             var racer = Task.Run(() => release.Set());                              // completion at the same moment
             s.Pump();
@@ -251,8 +251,8 @@ public class SchedulerTests
             using var cts = new CancellationTokenSource();
             var started = new ManualResetEventSlim();
             var release = new ManualResetEventSlim();
-            s.RunBackground(_ => { started.Set(); release.Wait(); return 1; }, results.Add, cts.Token);
-            started.Wait();
+            s.RunBackground(_ => { started.Set(); release.Wait(20_000); return 1; }, results.Add, cts.Token);
+            Spin.Wait(started);
             var a = Task.Run(() => release.Set());
             var b = Task.Run(() => cts.Cancel());
             Spin.Join(a, b);
@@ -292,8 +292,8 @@ public class SchedulerTests
         var r = new Results();
         var started = new ManualResetEventSlim();
         CancellationToken seen = default;
-        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(); return null; }, r.Add);
-        started.Wait();
+        s.RunBackground(t => { seen = t; started.Set(); t.WaitHandle.WaitOne(20_000); return null; }, r.Add);
+        Spin.Wait(started);
         s.CancelAll();
         Assert.True(seen.IsCancellationRequested);
         Assert.True(s.WaitForIdle(20_000));
@@ -307,8 +307,8 @@ public class SchedulerTests
         var s = New();
         var started = new ManualResetEventSlim();
         var release = new ManualResetEventSlim();
-        s.RunBackground(_ => { started.Set(); release.Wait(); return null; }, _ => { });
-        started.Wait();
+        s.RunBackground(_ => { started.Set(); release.Wait(20_000); return null; }, _ => { });
+        Spin.Wait(started);
         s.CancelAll();
         Assert.False(s.WaitForIdle(50));                // does not hang; real wait kept tiny on purpose
         release.Set();
@@ -323,6 +323,169 @@ public class SchedulerTests
         Assert.Throws<InvalidOperationException>(() => s.Enqueue(() => { }));
         Assert.Throws<InvalidOperationException>(() => s.RunBackground(_ => null, _ => { }));
         Assert.Throws<InvalidOperationException>(() => s.Pump());
+    }
+
+    // ---- review fixes (M1, S2, S3, S9) ----
+
+    [Fact]
+    public void M1_ACancellationThatLandsBetweenReservingAndLaunchingDoesNotLeakTheSlot()
+    {
+        // The time source runs while the slot is reserved; it cancels the caller's token right then.
+        using var cts = new CancellationTokenSource();
+        var fireOnce = 0;
+        var s = new Scheduler(() => { if (Interlocked.Exchange(ref fireOnce, 1) == 0) cts.Cancel(); return _clock.UtcNowMs; }, _log, Budget, 1, TimeoutMs);
+        var first = new Results();
+        var second = new Results();
+        s.RunBackground(_ => 1, first.Add, cts.Token);
+        s.RunBackground(_ => 2, second.Add);                 // concurrency limit is 1: only runs if the slot came back
+        Spin.Until(() => first.Count == 1 && second.Count == 1, () => s.Pump());
+        Assert.Equal(BackgroundStatus.Cancelled, first.List[0].Status);
+        Assert.Equal(BackgroundStatus.Completed, second.List[0].Status);
+        Assert.True(s.WaitForIdle(20_000));
+    }
+
+    [Fact]
+    public void S3_ATaskWaitingForASlotTimesOutFromEnqueueAndNeverRuns()
+    {
+        var s = New(maxConcurrent: 1, timeoutMs: 1000);
+        var a = new Results();
+        var b = new Results();
+        var started = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        var ranB = false;
+        s.RunBackground(_ => { started.Set(); release.Wait(20_000); return null; }, a.Add);
+        Spin.Wait(started);
+        s.RunBackground(_ => { ranB = true; return null; }, b.Add);
+        Assert.Equal(1, s.WaitingCount);
+        _clock.Advance(1000);
+        s.Pump();
+        Assert.Equal(BackgroundStatus.TimedOut, Assert.Single(b.List).Status);
+        Assert.Equal(0, s.WaitingCount);
+        release.Set();
+        Spin.Until(() => s.WaitForIdle(1));
+        s.Pump();
+        Assert.False(ranB);
+        Assert.Equal(1, b.Count);
+    }
+
+    [Fact]
+    public void S3_TheExecutionTimeoutRestartsWhenAQueuedTaskStarts()
+    {
+        var s = New(maxConcurrent: 1, timeoutMs: 1000);
+        var b = new Results();
+        var firstDone = new ManualResetEventSlim();
+        var startedB = new ManualResetEventSlim();
+        var releaseB = new ManualResetEventSlim();
+        s.RunBackground(_ => { firstDone.Wait(20_000); return null; }, _ => { });
+        s.RunBackground(_ => { startedB.Set(); releaseB.Wait(20_000); return 5; }, b.Add);
+        _clock.Advance(600);                       // B has waited 600 ms
+        firstDone.Set();
+        Spin.Wait(startedB);                       // B starts now
+        _clock.Advance(600);                       // 1200 ms since enqueue, 600 ms of running
+        s.Pump();
+        Assert.Equal(0, b.Count);                  // not timed out
+        releaseB.Set();
+        Spin.Until(() => b.Count == 1, () => s.Pump());
+        Assert.Equal(BackgroundStatus.Completed, b.List[0].Status);
+    }
+
+    [Fact]
+    public void S3_CancellingAQueuedTaskRemovesItFromTheQueueAtOnce()
+    {
+        var s = New(maxConcurrent: 1);
+        var started = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        s.RunBackground(_ => { started.Set(); release.Wait(20_000); return null; }, _ => { });
+        Spin.Wait(started);
+        var r = new Results();
+        using var cts = new CancellationTokenSource();
+        s.RunBackground(_ => null, r.Add, cts.Token);
+        Assert.Equal(1, s.WaitingCount);
+        cts.Cancel();
+        Assert.Equal(0, s.WaitingCount);
+        s.Pump();
+        Assert.Equal(BackgroundStatus.Cancelled, Assert.Single(r.List).Status);
+        release.Set();
+        Assert.True(s.WaitForIdle(20_000));
+    }
+
+    [Fact]
+    public void S3_AWorkerThatNeverReturnsAfterTimeoutIsLoggedAsAnErrorOncePerTask()
+    {
+        var s = New(timeoutMs: 100);
+        var started = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        s.RunBackground(_ => { started.Set(); release.Wait(20_000); return null; }, _ => { });
+        Spin.Wait(started);
+        _clock.Advance(100);
+        s.Pump();                                  // times out
+        for (int i = 0; i < 10; i++) s.Pump();     // still running: reported once, not every pump
+        Assert.Equal(1, _log.Entries.Count(e => e.Level == LogLevel.Error && e.Message.Contains("did not return")));
+        release.Set();
+        Assert.True(s.WaitForIdle(20_000));
+    }
+
+    [Fact]
+    public void S2_AfterStopAcceptingNothingNewIsAcceptedButPumpStillDrains()
+    {
+        var s = New();
+        var ran = 0;
+        s.Enqueue(() => ran++);
+        s.StopAccepting();
+        Assert.Throws<InvalidOperationException>(() => s.Enqueue(() => { }));
+        Assert.Throws<InvalidOperationException>(() => s.RunBackground(_ => null, _ => { }));
+        Assert.Equal(1, s.Pump());
+        Assert.Equal(1, ran);
+    }
+
+    [Fact]
+    public void S2_CancelAllAlsoRefusesNewBackgroundWork()
+    {
+        var s = New();
+        s.CancelAll();
+        Assert.Throws<InvalidOperationException>(() => s.RunBackground(_ => null, _ => { }));
+    }
+
+    [Fact]
+    public void S2_DrainDeliversEveryCallbackIgnoringTheBudgetAndIncludingItemsAddedWhileDraining()
+    {
+        var s = New(budgetMs: 1);
+        var ran = new List<int>();
+        for (int i = 1; i <= 5; i++) { var n = i; s.Enqueue(() => { ran.Add(n); _clock.Advance(50); }); }
+        var r = new Results();
+        var started = new ManualResetEventSlim();
+        s.RunBackground(t => { started.Set(); t.WaitHandle.WaitOne(20_000); return null; }, r.Add);
+        Spin.Wait(started);
+        s.StopAccepting();
+        s.CancelAll();
+        Assert.True(s.Drain(20_000));
+        Assert.Equal(new[] { 1, 2, 3, 4, 5 }, ran);
+        Assert.Equal(BackgroundStatus.Cancelled, Assert.Single(r.List).Status);
+        Assert.Equal(0, s.PendingMainQueue);
+    }
+
+    [Fact]
+    public void S9_PumpCannotBeReentered()
+    {
+        var s = New();
+        Exception? inner = null;
+        s.Enqueue(() => { try { s.Pump(); } catch (InvalidOperationException e) { inner = e; } });
+        s.Pump();
+        Assert.NotNull(inner);
+    }
+
+    [Fact]
+    public void S9_PumpCannotRunConcurrentlyOnTwoThreads()
+    {
+        var s = New();
+        var inItem = new ManualResetEventSlim();
+        var leave = new ManualResetEventSlim();
+        s.Enqueue(() => { inItem.Set(); leave.Wait(20_000); });
+        var t = Task.Run(() => s.Pump());
+        Spin.Wait(inItem);
+        Assert.Throws<InvalidOperationException>(() => s.Pump());
+        leave.Set();
+        Spin.Join(t);
     }
 
     // ---- snapshot timer ----

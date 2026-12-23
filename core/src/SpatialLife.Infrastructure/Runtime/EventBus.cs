@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using SpatialLife.Abstractions.Events;
 using SpatialLife.Abstractions.Runtime;
 using SpatialLife.Abstractions.Storage;
@@ -29,9 +30,11 @@ namespace SpatialLife.Infrastructure.Runtime
     /// Append failures never lose events silently: an I/O or other transient failure leaves the batch queued (in order),
     /// logs the error and rethrows from <see cref="Pump"/>, so the next pump retries it. A deterministic refusal (ID conflict
     /// or invalid envelope) rejects the whole batch in the store, so the bus retries the events one by one: the good ones are
-    /// stored and dispatched, the refused ones are logged at Error and kept in <see cref="Rejected"/>.
+    /// stored and dispatched, the refused ones are logged at Error, counted in <see cref="RejectedCount"/> and the latest kept in <see cref="LastRejected"/>.
+    /// A repeating failure is logged once, and again when it recovers.
     /// </para>
-    /// Assumes the bus is the only writer of the log while the runtime runs (the per-event sequence numbers handed to
+    /// Pump is not re-entrant and must be called from one thread at a time (otherwise it throws). Subscriptions added while events are being
+    /// dispatched take effect from the next pump. Assumes the bus is the only writer of the log while the runtime runs (the per-event sequence numbers handed to
     /// subscribers are derived from <see cref="AppendResult.LastSeq"/>).
     /// </summary>
     public sealed class EventBus : IEventBus
@@ -43,7 +46,11 @@ namespace SpatialLife.Infrastructure.Runtime
         private readonly int _maxEventsPerPump;
         private readonly object _gate = new object();
         private readonly List<EventEnvelope> _queue = new List<EventEnvelope>();
-        private readonly List<RejectedEvent> _rejected = new List<RejectedEvent>();
+        private long _rejectedCount;
+        private RejectedEvent? _lastRejected;
+        private string? _failureKey;
+        private int _pumping;
+        private bool _accepting = true;
         private Subscription[] _subscriptions = new Subscription[0];
         private bool _stopped;
 
@@ -60,10 +67,16 @@ namespace SpatialLife.Infrastructure.Runtime
             get { lock (_gate) return _queue.Count > 0; }
         }
 
-        /// <summary>Events the log refused permanently, oldest first.</summary>
-        public IReadOnlyList<RejectedEvent> Rejected
+        /// <summary>How many events the log has refused permanently since the bus was created.</summary>
+        public long RejectedCount
         {
-            get { lock (_gate) return _rejected.ToArray(); }
+            get { lock (_gate) return _rejectedCount; }
+        }
+
+        /// <summary>The most recent refused event (only the latest is kept; earlier ones are in the log output), or null.</summary>
+        public RejectedEvent? LastRejected
+        {
+            get { lock (_gate) return _lastRejected; }
         }
 
         public void Publish(EventEnvelope envelope)
@@ -73,7 +86,7 @@ namespace SpatialLife.Infrastructure.Runtime
             if (errors.Count > 0) throw new EnvelopeValidationException(0, errors);
             lock (_gate)
             {
-                ThrowIfStopped();
+                ThrowIfNotAccepting();
                 _queue.Add(envelope);
             }
         }
@@ -97,10 +110,67 @@ namespace SpatialLife.Infrastructure.Runtime
         /// <summary>Writes and dispatches up to the per-pump limit; returns how many queued events were taken (stored, duplicate or rejected).</summary>
         public int Pump()
         {
+            EnterPump();
+            try
+            {
+                return PumpCore();
+            }
+            finally
+            {
+                Volatile.Write(ref _pumping, 0);
+            }
+        }
+
+        /// <summary>
+        /// For shutdown: pumps until nothing is pending (each pump still handles at most the per-pump limit) or
+        /// <paramref name="timeoutMs"/> of real time has passed. Returns whether the queue is empty. Errors from the log propagate.
+        /// Call <see cref="StopAccepting"/> first.
+        /// </summary>
+        public bool Drain(int timeoutMs)
+        {
+            EnterPump();
+            try
+            {
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (HasPending)
+                {
+                    PumpCore();
+                    if (sw.ElapsedMilliseconds >= timeoutMs) break;
+                }
+
+                return !HasPending;
+            }
+            finally
+            {
+                Volatile.Write(ref _pumping, 0);
+            }
+        }
+
+        /// <summary>From now on <see cref="Publish"/> throws; <see cref="Pump"/> and <see cref="Drain"/> still work.</summary>
+        public void StopAccepting()
+        {
+            lock (_gate) _accepting = false;
+        }
+
+        private void EnterPump()
+        {
+            if (Interlocked.CompareExchange(ref _pumping, 1, 0) != 0)
+                throw new InvalidOperationException("Pump is already running (it is not re-entrant and must be called from one thread)");
+            lock (_gate)
+            {
+                if (_stopped)
+                {
+                    Volatile.Write(ref _pumping, 0);
+                    throw new InvalidOperationException("the runtime has stopped");
+                }
+            }
+        }
+
+        private int PumpCore()
+        {
             EventEnvelope[] batch;
             lock (_gate)
             {
-                ThrowIfStopped();
                 var take = Math.Min(_queue.Count, _maxEventsPerPump);
                 if (take == 0) return 0;
                 batch = _queue.GetRange(0, take).ToArray();
@@ -116,7 +186,7 @@ namespace SpatialLife.Infrastructure.Runtime
             catch (Exception e)
             {
                 // Nothing was written (the log's append is atomic); keep the batch queued for the next pump.
-                _logger.Write(LogLevel.Error, Category, "appending " + batch.Length + " event(s) failed; they stay queued and will be retried", e);
+                LogFailure(e, "appending " + batch.Length + " event(s) failed; they stay queued and will be retried");
                 throw;
             }
 
@@ -124,11 +194,26 @@ namespace SpatialLife.Infrastructure.Runtime
             Dispatch(stored);
             if (failure != null)
             {
-                _logger.Write(LogLevel.Error, Category, "appending failed after " + consumed + " of " + batch.Length + " event(s); the rest stay queued", failure);
+                LogFailure(failure, "appending failed after " + consumed + " of " + batch.Length + " event(s); the rest stay queued");
                 System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
             }
 
+            if (_failureKey != null)
+            {
+                _failureKey = null;
+                _logger.Write(LogLevel.Info, Category, "appending works again");
+            }
+
             return consumed;
+        }
+
+        // The same kind of failure repeating every pump is logged once; a different one, and recovery, are logged again.
+        private void LogFailure(Exception e, string message)
+        {
+            var key = e.GetType().FullName;
+            if (key == _failureKey) return;
+            _failureKey = key;
+            _logger.Write(LogLevel.Error, Category, message, e);
         }
 
         /// <summary>After this, <see cref="Publish"/> and <see cref="Pump"/> throw <see cref="InvalidOperationException"/>. Pending events are not written; drain first.</summary>
@@ -166,7 +251,12 @@ namespace SpatialLife.Infrastructure.Runtime
                 }
                 catch (Exception e) when (e is EventIdConflictException || e is EnvelopeException)
                 {
-                    lock (_gate) _rejected.Add(new RejectedEvent(batch[i], e));
+                    lock (_gate)
+                    {
+                        _rejectedCount++;
+                        _lastRejected = new RejectedEvent(batch[i], e);
+                    }
+
                     _logger.Write(LogLevel.Error, Category, "event " + batch[i].Id + " (" + batch[i].Type + ") was refused by the log and is kept in Rejected", e);
                 }
                 catch (Exception e)
@@ -213,9 +303,9 @@ namespace SpatialLife.Infrastructure.Runtime
             }
         }
 
-        private void ThrowIfStopped()
+        private void ThrowIfNotAccepting()
         {
-            if (_stopped) throw new InvalidOperationException("the runtime has stopped");
+            if (_stopped || !_accepting) throw new InvalidOperationException("the runtime has stopped");
         }
 
         private void Unsubscribe(Subscription subscription)

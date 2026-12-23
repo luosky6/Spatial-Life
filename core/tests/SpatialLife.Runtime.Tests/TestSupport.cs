@@ -54,6 +54,12 @@ public static class Envelopes
 /// <summary>Polls a condition while pumping, bounded by a generous cap (thread scheduling only; no time-based assertions).</summary>
 public static class Spin
 {
+    /// <summary>Waits for an event with an upper bound so a broken test fails instead of hanging.</summary>
+    public static void Wait(System.Threading.ManualResetEventSlim e)
+    {
+        if (!e.Wait(20_000)) throw new TimeoutException("event not signalled");
+    }
+
     /// <summary>Waits for tasks without the blocking calls xUnit's analyzer forbids; rethrows the first failure.</summary>
     public static void Join(params System.Threading.Tasks.Task[] tasks)
     {
@@ -70,5 +76,23 @@ public static class Spin
             if (sw.ElapsedMilliseconds > capMs) throw new TimeoutException("condition not reached");
             System.Threading.Thread.Yield();
         }
+    }
+}
+
+public sealed class TempDir : IDisposable
+{
+    public TempDir()
+    {
+        Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "spatiallife-s02-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path);
+    }
+
+    public string Path { get; }
+
+    public string File(string name) => System.IO.Path.Combine(Path, name);
+
+    public void Dispose()
+    {
+        try { Directory.Delete(Path, recursive: true); } catch (IOException) { } catch (UnauthorizedAccessException) { }
     }
 }
